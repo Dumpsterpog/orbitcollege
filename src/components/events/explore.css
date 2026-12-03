@@ -578,3 +578,33 @@
 /* The dashed box is one square wherever it appears. */
 .xp-home-row > .xp-home-new { width: 300px; max-width: 100%; }
 @media (max-width: 720px) { .xp-home-row > .xp-home-new { width: calc(50% - 6px); } }
+
+.xp-page > .xp-directory-details {
+  align-self: flex-start;
+  margin-left: calc(var(--xp-inset) + var(--xp-home-pad));
+}
+
+.xp-directory-search { max-width: 390px; margin-top: 12px; }
+.xp-directory-topics { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 0 12px; }
+.xp-directory-topics .xp-home-tab { min-height: 44px; font-size: 14px; }
+.xp-directory-topics [aria-pressed="true"] { border-color: rgba(255, 255, 255, .55); }
+.xp-directory-notice { margin-bottom: 96px; }
+
+.xp-community-sample {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, .92);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.xp-community-join { margin-top: 8px; }
+.xp-communities-screen :is(.xp-tall-open, .xp-home-tab):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .xp-page > .xp-directory-details { margin-left: 16px; }
+}
