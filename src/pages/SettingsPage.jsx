@@ -18,7 +18,7 @@ export default function SettingsPage() {
       onNotifChange={(key, val) => o.setNotifPrefs((p) => ({ ...p, [key]: val }))}
       joinedCommunities={o.joinedCommunities}
       onOpenCommunity={o.setSelectedCommunity}
-      onGoToExplore={() => o.goToTab("explore")}
+      onGoToExplore={() => o.goToTab("communities")}
     />
   );
 }
