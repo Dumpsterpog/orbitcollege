@@ -5,6 +5,7 @@ import { Icon, cx } from "./ui/Primitives.jsx";
 import { CampusCalendar } from "./events/Calendar.jsx";
 import { EventAvailability } from "./events/EventAvailability.jsx";
 import { ExploreHero } from "./events/ExploreHero.jsx";
+import { HomeView } from "./events/HomeView.jsx";
 import { ExploreRows } from "./events/ExploreRows.jsx";
 import { isDemoOpen, isRegistrationClosed } from "./events/eventNotice.js";
 import { useImageSrc } from "./ui/Img.jsx";
@@ -291,7 +292,8 @@ function EventCard({ e, registered, onRegister, onOpen }) {
 
 
 export function EventsScreen({
-  events, onRegister, registeredEventIds = [], onOpenEvent, passes = [], onOpenPass,
+  events, onRegister, registeredEventIds = [], onOpenEvent, passes = [], onOpenPass, home = false, onSearch, onExplore,
+  joinedCommunities, onOpenCommunity, onFindCommunities,
 }) {
   const [filter, setFilter] = useState("all");
   const [range, setRange] = useState("all");
@@ -345,13 +347,20 @@ export function EventsScreen({
     <Screen>
       {/* The explore page: dark whatever the theme, as on the reference. */}
       <div className="xp-page">
-        <ExploreHero place="MUJ" />
-        <ExploreRows
+        {home ? (
+          <HomeView events={events} registeredEventIds={registeredEventIds} onRegister={onRegister} onOpenEvent={onOpenEvent} onSearch={onSearch} onExplore={onExplore}
+            joinedCommunities={joinedCommunities} onOpenCommunity={onOpenCommunity} onFindCommunities={onFindCommunities} />
+        ) : (
+          <>
+            <ExploreHero place="MUJ" />
+            <ExploreRows
           events={events}
           registeredEventIds={registeredEventIds}
           onRegister={onRegister}
           onOpenEvent={onOpenEvent}
         />
+          </>
+        )}
       </div>
     </Screen>
   );
