@@ -18,6 +18,7 @@ import "./index.css";
 /* ── Lazy: one chunk per page, fetched when first visited ── */
 const App                 = lazy(() => import("./App.jsx"));
 const HomePage            = lazy(() => import("./pages/HomePage.jsx"));
+const LoginPage           = lazy(() => import("./pages/LoginPage.jsx"));
 const ExplorePage         = lazy(() => import("./pages/ExplorePage.jsx"));
 const EventsPage          = lazy(() => import("./pages/EventsPage.jsx"));
 const EventRegisterPage   = lazy(() => import("./pages/EventRegisterPage.jsx"));
@@ -52,6 +53,11 @@ function RouteFallback() {
   return <div style={{ position: "fixed", inset: 0, background: dark ? "#0a0a0b" : "#ffffff" }} />;
 }
 
+function LegacyRoute({ pathname }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname, search, hash }} replace />;
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -76,10 +82,15 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             ) : (
               <>
                 <Route path="/" element={<LandingPage />} />
+                <Route path="app" element={<LegacyRoute pathname="/home" />} />
+                <Route path="explore" element={<LegacyRoute pathname="/communities" />} />
                 <Route element={<App />}>
-                  <Route path="app" element={<HomePage />} />
-                  <Route path="explore" element={<ExplorePage />} />
-                  <Route path="events" element={<EventsPage />} />
+                  <Route path="login" element={<LoginPage />} />
+                  <Route path="home" element={<HomePage />} />
+                  <Route path="communities" element={<ExplorePage />} />
+                  {/* The explore page, per place. MUJ is the only one for now. */}
+                  <Route path="explore/MUJ" element={<EventsPage />} />
+                  <Route path="events" element={<Navigate to="/explore/MUJ" replace />} />
                   <Route path="events/:eventId/register" element={<EventRegisterPage />} />
                   {/* The short one, for posters and stories: /e/techideate.
                       Same page, and the same sign-in gate in front of it. */}

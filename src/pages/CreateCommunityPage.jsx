@@ -18,10 +18,10 @@ export default function CreateCommunityPage() {
 
           <div className="flex flex-col sm:flex-row gap-2.5 mt-7">
             <Button variant="primary" tone="blue" size="lg" className="w-full sm:flex-1"
-                    onClick={() => navigate("/explore")}>
+                    onClick={() => navigate("/communities")}>
               Browse communities
             </Button>
-            <Button variant="soft" size="lg" className="w-full sm:flex-1" onClick={() => navigate("/app")}>
+            <Button variant="soft" size="lg" className="w-full sm:flex-1" onClick={() => navigate("/home")}>
               Back
             </Button>
           </div>

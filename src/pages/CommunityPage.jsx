@@ -23,7 +23,7 @@ export default function CommunityPage() {
         icon="search_off"
         title="Community not found"
         body="It may have been deleted, or the link is wrong."
-        action={<Button tone="blue" onClick={() => navigate("/explore")}>Browse communities</Button>}
+        action={<Button tone="blue" onClick={() => navigate("/communities")}>Browse communities</Button>}
       />
     );
   }
