@@ -1,0 +1,610 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap");
+
+/* The events page, laid out from partiful.com/explore/nyc. Every size, gap and
+   breakpoint below is the value read from that page's own stylesheet
+   (breakpoints at 720px and 1024px; spacing scale 2/4/8/12/16/24/40). The page
+   is dark whatever the app theme, as it is there. The display face is theirs
+   and licensed, so a similar heavy grotesque stands in for it. */
+
+:root { --xp-page-bg: 17 17 17; }
+
+.xp-communities-screen.dark {
+  --bg: var(--xp-page-bg);
+  color: rgb(var(--ink));
+}
+
+.xp-page {
+  --xp-inset: 0px;
+  --xp-margin: 24px;
+  --xp-card: 240px;
+  --xp-display: "Bricolage Grotesque", Inter, system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgb(var(--xp-page-bg));
+  color: #fff;
+}
+
+@media (min-width: 1025px) { .xp-page { --xp-inset: 72px; } }
+@media (max-width: 720px) { .xp-page { align-items: stretch; --xp-margin: 16px; --xp-card: 224px; } }
+
+/* Everything except the hero sits in the same column: 80vw wide, offset by the
+   rail and the screen margin. */
+.xp-page > :not(.xp-hero) {
+  width: min(80vw, 1504px);
+  margin-left: calc(var(--xp-inset) + var(--xp-margin));
+  margin-right: var(--xp-margin);
+}
+
+@media (max-width: 720px) {
+  .xp-page > :not(.xp-hero) { width: calc(100vw - 2 * var(--xp-margin)); }
+}
+
+/* ---- hero ---- */
+.xp-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 320px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 1025px) { .xp-hero { height: 560px; margin-bottom: 40px; } }
+
+.xp-hero-bg {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, .8) 80%, rgba(0, 0, 0, 0));
+  mask-image: linear-gradient(rgba(0, 0, 0, .8) 80%, rgba(0, 0, 0, 0));
+}
+
+.xp-hero-bg img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+
+/* A soft scrim across the top so the header reads over any photo. (The reference
+   uses a 96px backdrop blur here; that fails to paint at high browser zoom.) */
+.xp-hero-blur {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 96px;
+  background: linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+@media (min-width: 1025px) { .xp-hero-blur { height: 112px; } }
+
+/* The label: a white bar tilted -2deg with straight black lettering. Blended
+   with "lighten", white stays white and the black letters let the photo show
+   through. */
+.xp-title {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  mix-blend-mode: lighten;
+}
+
+.xp-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 48px;
+  background: #fff;
+  transform: rotate(-2deg);
+}
+
+.xp-title-text {
+  z-index: 1;
+  overflow: hidden;
+  padding: 0 16px;
+  color: #000;
+  font-family: var(--xp-display);
+  font-size: 48px;
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 100%;
+  letter-spacing: 0; /* their face is ~10% narrower; this keeps the widths equal */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) { .xp-title-text { padding: 0 24px; } }
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  .xp-title::before { height: 72px; }
+  .xp-title-text { padding: 0 24px; font-size: 72px; }
+}
+
+@media (min-width: 1025px) {
+  .xp-title::before { height: 104px; }
+  .xp-title-text { padding: 0 40px; font-size: 112px; }
+}
+
+/* ---- sections ---- */
+.xp-section { display: flex; flex-direction: column; }
+.xp-trending { margin-bottom: 40px; }
+.xp-sections { display: flex; flex-direction: column; gap: 40px; margin-bottom: 96px; }
+
+@media (min-width: 1025px) {
+  .xp-trending { margin-bottom: 96px; }
+  .xp-sections { gap: 96px; margin-bottom: 160px; }
+}
+
+.xp-head {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.xp-heading { display: flex; }
+
+.xp-heading-text {
+  font-family: var(--xp-display);
+  font-size: 40px;
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 100%;
+  letter-spacing: 0;
+  margin: 0;
+  white-space: nowrap;
+}
+
+@media (min-width: 721px) and (max-width: 1024px) { .xp-heading-text { font-size: 52px; } }
+@media (min-width: 1025px) { .xp-heading-text { font-size: 64px; } }
+
+.xp-stars {
+  position: relative;
+  width: 46px;
+  height: 37px;
+  top: -8px;
+  left: -12px;
+  flex: none;
+  overflow: visible;
+}
+
+@media (min-width: 721px) and (max-width: 1024px) { .xp-stars { width: 58px; height: 47px; top: -10px; left: -16px; } }
+@media (min-width: 1025px) { .xp-stars { width: 72px; height: 58px; top: -13px; left: -20px; } }
+
+.xp-arrows { display: flex; flex-direction: row; flex-shrink: 0; gap: 16px; }
+@media (max-width: 720px) { .xp-arrows { display: none; } }
+
+.xp-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: .8px solid rgba(255, 255, 255, .4);
+  border-radius: 800px;
+  background: rgba(255, 255, 255, .05);
+  color: #fff;
+  cursor: pointer;
+  transition: opacity .15s ease, background-color .15s ease;
+}
+
+.xp-arrow:hover:not(:disabled) { background: rgba(255, 255, 255, .15); }
+.xp-arrow:disabled { opacity: .4; cursor: default; }
+
+/* Scrolls sideways; its padding lets cards bleed past the column by one margin. */
+.xp-scroll {
+  overflow: auto hidden;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 0 var(--xp-margin);
+  margin: 0 calc(-1 * var(--xp-margin));
+}
+
+.xp-scroll::-webkit-scrollbar { display: none; }
+@media (min-width: 1025px) { .xp-scroll { padding: 0 40px; margin: 0 -40px; } }
+
+.xp-items { display: flex; gap: 16px; }
+.xp-items::after { content: ""; display: block; min-width: 1px; }
+@media (min-width: 1025px) { .xp-items { gap: 24px; } }
+.xp-items > * { flex-shrink: 0; }
+
+/* ---- wide card (trending) ---- */
+.xp-wide {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  width: 480px;
+  height: 204px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .1);
+}
+
+.xp-wide-image {
+  --size: 195px;
+  --tilt: -0.8deg;
+  position: absolute;
+  left: -4px;
+  width: var(--size);
+  height: var(--size);
+  transform: rotate(var(--tilt));
+  box-shadow: 0 0 8px 8px rgba(0, 0, 0, .2);
+  transition: transform .2s ease-out;
+}
+
+@media (any-hover: hover) { .xp-wide:hover .xp-wide-image { transform: rotate(0deg); } }
+
+.xp-wide-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.xp-wide-content {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  margin-left: 192px;
+  padding: 12px 8px 8px 12px;
+}
+
+.xp-slot { flex-shrink: 0; height: 28px; }
+.xp-info { display: flex; flex-direction: column; flex-grow: 1; gap: 4px; }
+
+.xp-title-line {
+  display: -webkit-box;
+  max-height: calc(1.4em * 2 + .1em);
+  margin: 0;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.xp-when { display: flex; flex-flow: wrap; height: 24px; overflow: hidden; font-size: 16px; line-height: 1.4; }
+.xp-when span:first-child { color: rgba(255, 255, 255, .6); }
+.xp-when span + span { margin-left: 4px; color: rgba(255, 255, 255, .6); }
+
+.xp-actions { display: flex; flex-direction: row; flex-shrink: 1; justify-content: space-between; align-items: center; }
+.xp-count { font-size: 14px; line-height: 1.4; color: rgba(255, 255, 255, .6); }
+
+.xp-star-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 800px;
+  background: rgba(255, 255, 255, .05);
+  color: #fff;
+  cursor: pointer;
+}
+
+.xp-star-btn:disabled { cursor: default; opacity: .6; }
+
+/* ---- tall card (rows) ---- */
+.xp-tall {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--xp-card);
+  min-height: calc(var(--xp-card) + 168px); /* 32 slot + 240 poster + 16 gap + a two-line title and description */
+  padding-top: 32px; /* the slot a host label takes on the reference */
+}
+
+.xp-tall-content { display: flex; flex: 1 1 0%; flex-direction: column; gap: 16px; width: 100%; }
+.xp-tall-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.xp-tall-image { position: relative; display: block; flex: none; width: var(--xp-card); height: var(--xp-card); overflow: hidden; background: rgba(255, 255, 255, .06); }
+.xp-tall-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.xp-tall-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, .3));
+}
+
+.xp-pill-wrap { position: absolute; top: 32px; left: 0; width: var(--xp-card); height: var(--xp-card); z-index: 2; pointer-events: none; }
+
+.xp-pill {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 800px;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.xp-pill:disabled { cursor: default; opacity: .85; }
+
+.xp-event { display: flex; flex-direction: column; }
+.xp-tall .xp-title-line { margin-bottom: 0; }
+.xp-where { margin-bottom: 8px; overflow: hidden; font-size: 16px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.xp-where b { font-weight: 600; }
+.xp-where span { color: rgba(255, 255, 255, .8); }
+
+.xp-desc {
+  display: -webkit-box;
+  max-height: calc(1.4em * 2 + .1em);
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, .6);
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.xp-sample {
+  position: absolute;
+  z-index: 3;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, .55);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.xp-tall .xp-sample { top: 40px; left: 8px; }
+.xp-wide .xp-sample { top: 8px; left: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-wide-image, .xp-arrow { transition: none; }
+  .xp-scroll { scroll-behavior: auto; }
+}
+
+/* ---- home hero: the dot field and the welcome line ---- */
+.xp-home-hero { background: #131313; overflow: hidden; }
+
+.xp-dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 80%, rgba(0, 0, 0, 0));
+  mask-image: linear-gradient(#000 80%, rgba(0, 0, 0, 0));
+}
+
+.xp-dots canvas { position: absolute; top: 0; left: 0; display: block; }
+
+.xp-welcome {
+  position: relative;
+  margin: 0;
+  padding: 0 20px;
+  max-width: 100%;
+  text-align: center;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  background-image: linear-gradient(100deg, #ab46dd 0%, #f31a7c 36%, #f8712b 51%, #eaab26 77%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* ---- home: welcome, pill tabs, event grid ----
+   Sizes are read off partiful.com/events (a 1920px screenshot at 125% zoom, so
+   every figure here is the screenshot value divided by 1.25). The hero is not a
+   fixed height: it is just the welcome, the subtitle and the tabs, with the dot
+   field behind them, and the cards follow 24px under the tabs. */
+.xp-page { --xp-home-head: 24px; --xp-home-pad: 24px; }
+@media (max-width: 720px) { .xp-page { --xp-home-head: 16px; --xp-home-pad: 16px; } }
+@media (min-width: 1025px) { .xp-page { --xp-home-head: 82px; --xp-home-pad: 65px; } }
+
+.xp-home-hero {
+  height: auto;
+  margin-bottom: 0;
+  justify-content: flex-start;
+  padding-top: 84px;
+  background: #131313;
+  overflow: hidden;
+}
+
+@media (min-width: 721px) { .xp-home-hero { padding-top: 112px; } }
+@media (min-width: 1025px) { .xp-home-hero { padding-top: 124px; } }
+
+.xp-home-inner {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 24px 24px calc(var(--xp-inset) + var(--xp-home-head));
+}
+
+.xp-home-hero .xp-welcome {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  text-align: left;
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+@media (min-width: 721px) { .xp-home-hero .xp-welcome { font-size: 48px; } }
+@media (min-width: 1025px) { .xp-home-hero .xp-welcome { font-size: 56px; } }
+
+.xp-home-sub { margin: 8px 0 24px; font-size: 18px; line-height: 1.5; color: rgba(255, 255, 255, .7); }
+@media (min-width: 1025px) { .xp-home-sub { margin-bottom: 32px; font-size: 20px; } }
+.xp-home-sub b { color: #fff; font-weight: 700; }
+
+.xp-home-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.xp-home-tabs::-webkit-scrollbar { display: none; }
+
+.xp-home-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 800px;
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+
+.xp-home-tab:hover { background: rgba(255, 255, 255, .14); }
+.xp-home-tab.is-on { border-color: rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .1); }
+.xp-home-count { color: rgba(255, 255, 255, .55); font-weight: 500; }
+
+.xp-page > .xp-home-grid {
+  align-self: flex-start;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 300px);
+  gap: 32px 40px;
+  width: auto;
+  margin: 0 24px 56px calc(var(--xp-inset) + var(--xp-home-pad));
+}
+
+@media (max-width: 720px) {
+  .xp-page > .xp-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; margin: 0 16px 120px; }
+}
+
+.xp-home-card { display: flex; flex-direction: column; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+
+.xp-home-poster { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, .06); }
+.xp-home-poster img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+.xp-home-card:hover .xp-home-poster img { transform: scale(1.03); }
+
+.xp-home-when {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 12px;
+  border-radius: 800px;
+  background: #fff;
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.xp-home-going {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 16px;
+  border-top-left-radius: 4px;
+  background: #000;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.xp-home-title { margin-top: 16px; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.xp-home-where { margin-top: 4px; font-size: 16px; color: rgba(255, 255, 255, .6); }
+
+.xp-home-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  aspect-ratio: 1;
+  padding: 16px;
+  border: 2px dashed rgba(255, 255, 255, .35);
+  border-radius: 4px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+
+.xp-home-new:hover { background: rgba(255, 255, 255, .06); }
+
+/* ---- star toggle ---- */
+.xp-pill-group { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 8px; pointer-events: none; }
+.xp-pill-group .xp-pill { position: static; pointer-events: auto; }
+.xp-pill.xp-pill-star { width: 32px; padding: 0; justify-content: center; }
+.xp-star-group { display: flex; gap: 8px; }
+.xp-star-btn[aria-pressed="true"] { background: #fff; color: #000; }
+
+/* The home row lines up with the cards under the welcome, not the explore column. */
+.xp-page > .xp-home-row { align-self: flex-start; margin-left: calc(var(--xp-inset) + var(--xp-home-pad)); margin-top: 8px; margin-bottom: 120px; }
+@media (max-width: 720px) { .xp-page > .xp-home-row { margin-left: 16px; } }
+.xp-home-row .xp-heading-text { font-size: 40px; }
+@media (min-width: 721px) { .xp-home-row .xp-heading-text { font-size: 48px; } }
+
+/* ---- joined communities ---- */
+.xp-page > .xp-home-row { margin-bottom: 56px; }
+.xp-page > .xp-home-row.xp-home-last { margin-bottom: 120px; }
+.xp-community { min-height: 0; padding-top: 0; }
+.xp-community .xp-tall-image { border-radius: 4px; }
+.xp-community-initial { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; font-size: 96px; font-weight: 800; }
+
+/* The dashed box is one square wherever it appears. */
+.xp-home-row > .xp-home-new { width: 300px; max-width: 100%; }
+@media (max-width: 720px) { .xp-home-row > .xp-home-new { width: calc(50% - 6px); } }
+
+.xp-page > .xp-directory-details {
+  align-self: flex-start;
+  margin-left: calc(var(--xp-inset) + var(--xp-home-pad));
+}
+
+.xp-directory-search { max-width: 390px; margin-top: 12px; }
+.xp-directory-topics { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 0 12px; }
+.xp-directory-topics .xp-home-tab { min-height: 44px; font-size: 14px; }
+.xp-directory-topics [aria-pressed="true"] { border-color: rgba(255, 255, 255, .55); }
+.xp-directory-notice { margin-bottom: 96px; }
+
+.xp-community-sample {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, .92);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.xp-community-join { margin-top: 8px; }
+.xp-communities-screen :is(.xp-tall-open, .xp-home-tab):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .xp-page > .xp-directory-details { margin-left: 16px; }
+}

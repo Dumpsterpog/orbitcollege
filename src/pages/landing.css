@@ -1,0 +1,286 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@900&family=Inter:wght@350;400;490;500;600;700;800&display=swap");
+
+.orbit-landing {
+  --landing-paper: #f7f7f7;
+  --landing-ink: #111;
+  --landing-display: "Barlow Condensed", Impact, "Arial Narrow", sans-serif;
+  --orbit-closing-background: color-mix(in srgb, var(--landing-paper), #000 var(--orbit-closing-darkness));
+  background: var(--landing-paper);
+  color: var(--landing-ink);
+  font-family: Inter, Arial, sans-serif;
+}
+
+.orbit-landing h1,
+.orbit-landing main h2 {
+  font-family: var(--landing-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: .98;
+}
+
+.orbit-landing main h2 { font-size: clamp(2.65rem, 4.1vw, 4.25rem); }
+.orbit-landing main h2 + p { margin-top: 14px; }
+.orbit-landing-wrap { width: min(100% - 96px, 1440px); margin-inline: auto; }
+.orbit-landing-actions { display: flex; align-items: center; gap: 15px; }
+
+.orbit-landing-button {
+  display: inline-flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 29px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: #111;
+  color: #fdfdfb;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+
+.orbit-landing-button.is-light { background: #fdfdfb; color: #111; }
+
+.orbit-landing-hero {
+  --hero-bottom-space: clamp(0px, 13.4vw, 255px);
+  min-height: calc(100svh + var(--hero-bottom-space));
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(106px, 20svh, 175px) 0 calc(clamp(24px, 7.5svh, 65px) + var(--hero-bottom-space));
+  background: #000;
+  color: #fdfdfb;
+}
+.orbit-landing-hero { align-items: center; }
+/* Copy on the left, the group chat over a photo on the right, like the reference. */
+.orbit-landing-hero-inner {
+  width: min(73.5%, 1396px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 50px;
+}
+.orbit-landing-hero-chat { justify-self: end; width: min(100%, 548px); }
+.orbit-landing-hero h1 {
+  font-size: clamp(3.5rem, min(7.2vw, 15.65svh), 8.5rem);
+  line-height: 1;
+  letter-spacing: -.023em;
+  transform: scaleX(.87);
+  transform-origin: left;
+}
+.orbit-landing-hero p {
+  margin-top: clamp(12px, 2.53svh, 22px);
+  font-size: clamp(1.15rem, min(1.6vw, 3.55svh), 1.9rem);
+  letter-spacing: -.06em;
+  font-weight: 500;
+}
+.orbit-landing-hero .orbit-landing-actions { margin-top: clamp(20px, 6.45svh, 56px); }
+.orbit-landing-hero .orbit-landing-button {
+  min-height: clamp(44px, 7.36svh, 64px);
+  padding-inline: clamp(16px, 1.53vw, 29px);
+  font-size: clamp(16px, 1.06vw, 20px);
+}
+.orbit-landing-hero .orbit-landing-button:not(.is-light) { border-color: #4a4a4a; }
+
+.orbit-landing-marquee {
+  --marquee-step: clamp(270px, 25.65vw, 488px);
+  --marquee-card-width: var(--marquee-step);
+  --marquee-card-height: clamp(165px, 11.84vw, 225px);
+  --marquee-ease: cubic-bezier(.65, 0, .22, 1);
+  position: relative;
+  height: clamp(320px, 24.48vw, 465px);
+  overflow: clip;
+  text-align: center;
+}
+.orbit-landing-marquee-card,
+.orbit-landing-marquee-slide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--marquee-card-width);
+  height: var(--marquee-card-height);
+}
+.orbit-landing-marquee-card {
+  transform: translate(-50%, -50%);
+  background: #fafafa;
+  border-radius: 5px;
+}
+.orbit-landing-marquee-track {
+  position: absolute;
+  inset: 0;
+}
+.orbit-landing-marquee-slide {
+  transform: translate(calc(-50% + var(--marquee-slot) * var(--marquee-step)), -50%);
+  transition: transform 650ms var(--marquee-ease);
+}
+.orbit-landing-marquee-slide[data-wrapped] { transition: none; }
+.orbit-landing-marquee-wordmark,
+.orbit-landing-marquee-slide p {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.orbit-landing-marquee-wordmark {
+  top: 50%;
+  min-height: 44px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-size: clamp(22px, 1.78vw, 34px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.065em;
+  white-space: nowrap;
+  transition: transform 650ms var(--marquee-ease);
+}
+.orbit-landing-marquee-wordmark:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #615bcb;
+  outline-offset: -2px;
+}
+.orbit-landing-marquee-wordmark[data-style="university"] {
+  font-family: Georgia, serif;
+  font-size: clamp(32px, 2.8vw, 53px);
+  font-weight: 400;
+}
+.orbit-landing-marquee-wordmark[data-style="clubs"] {
+  font-family: var(--landing-display);
+  font-weight: 900;
+  letter-spacing: -.025em;
+  text-transform: uppercase;
+}
+.orbit-landing-marquee-wordmark[data-style="communities"] {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+}
+.orbit-landing-marquee-wordmark[data-style="events"] {
+  font-size: clamp(22px, 1.65vw, 32px);
+  font-weight: 800;
+}
+.orbit-landing-marquee-wordmark[data-style="tea"] { font-style: italic; }
+.orbit-landing-marquee-slide p {
+  top: 57%;
+  width: min(86%, 12em);
+  color: #303030;
+  opacity: 0;
+  font-size: clamp(17px, 1.31vw, 25px);
+  font-weight: 500;
+  letter-spacing: -.045em;
+  line-height: 1.32;
+  text-wrap: balance;
+  transition: opacity 220ms ease-out;
+}
+.orbit-landing-marquee-slide[data-active] .orbit-landing-marquee-wordmark {
+  transform: translate(-50%, calc(-50% - var(--marquee-card-height) / 2));
+}
+.orbit-landing-marquee-slide[data-active] p {
+  opacity: 1;
+  transition-delay: 230ms;
+}
+.orbit-landing-intro {
+  text-align: center;
+  padding: clamp(30px, 2.45vw, 47px) 0 clamp(76px, 9vw, 154px);
+}
+.orbit-landing main .orbit-landing-intro > h2 {
+  padding-inline: 20px;
+  font-size: clamp(2.25rem, 3.29vw, 3.9rem);
+  line-height: 1;
+}
+.orbit-landing main .orbit-landing-intro > h2 + p {
+  margin-top: clamp(8px, .53vw, 10px);
+  color: #4e4e4e;
+  font-size: clamp(16px, 1.19vw, 22.6px);
+  line-height: 1.2;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.orbit-landing-intro > p { padding-inline: 22px; }
+.orbit-landing-intro-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 26px;
+  margin: 72px auto 58px;
+}
+.orbit-landing-intro-art {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: clamp(250px, 28vw, 450px);
+  overflow: hidden;
+  padding-top: 36px;
+  border-radius: 16px;
+}
+.orbit-landing-intro-grid h3 { margin-top: 22px; font-size: 24px; font-weight: 750; letter-spacing: -.05em; }
+.orbit-landing-intro-grid p { margin-top: 4px; color: #575754; }
+
+.orbit-landing-features { background: #111; color: #fff; }
+.orbit-landing-feature {
+  min-height: min(920px, 100svh);
+  display: grid;
+  grid-template-columns: 1fr 1.14fr 1fr;
+  justify-items: center;
+  align-items: center;
+  gap: clamp(30px, 5vw, 100px);
+  padding: 95px 0;
+}
+.orbit-landing-feature h2 { justify-self: start; max-width: 6em; }
+.orbit-landing-feature p { max-width: 300px; margin-bottom: 23px; color: #d2d2d2; font-size: 17px; }
+.orbit-landing-feature .orbit-landing-button { min-height: 48px; border-radius: 100px; font-size: 16px; }
+.orbit-landing-phone {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 310px);
+  min-height: 500px;
+  padding: 64px 19px 36px;
+  position: relative;
+  border: 9px solid #222;
+  border-radius: 42px;
+  background: var(--phone-color);
+  color: #111;
+  text-align: left;
+  box-shadow: 0 12px 35px rgb(0 0 0 / 20%), 0 0 0 1px #686868;
+}
+.orbit-landing-intro-art .orbit-landing-phone { width: 245px; min-width: 190px; margin-inline: 16px; }
+.orbit-landing-phone-camera { position: absolute; width: 70px; height: 18px; top: 11px; left: calc(50% - 35px); border-radius: 30px; background: #141414; }
+.orbit-landing-phone-brand { display: flex; align-items: center; gap: 5px; margin-bottom: 21px; font-size: 16px; font-weight: 800; }
+.orbit-landing-phone > strong { font-size: clamp(20px, 2vw, 28px); letter-spacing: -.055em; }
+.orbit-landing-phone-items { display: grid; gap: 9px; margin-top: 14px; }
+.orbit-landing-phone-items > div { display: flex; align-items: center; gap: 11px; min-height: 57px; padding: 8px; border-radius: 10px; background: #fff; font-size: 13px; font-weight: 600; }
+.orbit-landing-phone-items span { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; background: var(--phone-color); }
+.orbit-landing-phone-items svg { width: 17px; }
+
+.orbit-landing-join .orbit-landing-button { min-height: 48px; border-radius: 100px; font-size: 16px; }
+.orbit-landing-join { position: relative; display: grid; place-items: center; min-height: 650px; text-align: center; overflow: hidden; isolation: isolate; }
+.orbit-landing-join .orbit-landing-button { margin: 16px 0 12px; }
+
+@media (max-width: 1080px) {
+  .orbit-landing-hero-inner { width: calc(100% - 96px); }
+}
+
+@media (max-width: 800px) {
+  .orbit-landing-wrap, .orbit-landing-hero-inner { width: calc(100% - 40px); }
+  .orbit-landing-hero { --hero-bottom-space: 0px; padding-block: 106px clamp(24px, 6.4svh, 54px); }
+  .orbit-landing-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .orbit-landing-hero-chat { justify-self: center; width: min(100%, 420px); }
+  .orbit-landing-hero h1 { font-size: clamp(2.75rem, min(12vw, 16svh), 6.5rem); }
+  .orbit-landing-hero .orbit-landing-actions { margin-top: clamp(18px, 4svh, 34px); gap: 10px; }
+  .orbit-landing-hero .orbit-landing-button { min-height: 52px; padding-inline: 15px; font-size: 16px; }
+  .orbit-landing-marquee {
+    --marquee-step: min(50vw, 340px);
+    --marquee-card-width: min(61vw, 340px);
+    --marquee-card-height: 152px;
+    height: 270px;
+  }
+  .orbit-landing-intro-grid { grid-template-columns: 1fr; max-width: 475px; margin-block: 44px; }
+  .orbit-landing-intro-grid article + article { margin-top: 12px; }
+  .orbit-landing-feature { grid-template-columns: 1fr; gap: 24px; text-align: center; padding-block: 58px; }
+  .orbit-landing-feature h2 { max-width: none; justify-self: center; }
+  .orbit-landing-feature .orbit-landing-phone { min-height: 385px; width: min(275px, 100%); }
+  .orbit-landing-join { min-height: 470px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-landing-marquee-slide,
+  .orbit-landing-marquee-wordmark,
+  .orbit-landing-marquee-slide p { transition: none; }
+}
