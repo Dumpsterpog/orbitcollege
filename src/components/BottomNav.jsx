@@ -2,8 +2,8 @@ import { Icon, Avatar, cx } from "./ui/Primitives.jsx";
 
 const TABS = [
   { key: "home", icon: "home", label: "Home", tint: "text-c-blue" },
-  { key: "explore", icon: "explore", label: "Explore", tint: "text-c-violet" },
-  { key: "events", icon: "confirmation_number", label: "Events", tint: "text-c-orange" },
+  { key: "communities", icon: "groups", label: "Communities", tint: "text-c-violet" },
+  { key: "events", icon: "explore", label: "Explore", tint: "text-c-orange" },
   { key: "profile", icon: "account_circle", label: "Profile", tint: "text-c-green" },
 ];
 

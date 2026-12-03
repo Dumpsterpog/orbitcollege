@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect } from "react";
 import { CATEGORIES } from "../data/constants.js";
 import { communityTrendScore } from "../utils/helpers.js";
-import { Icon, Avatar, Button, Input, Tag, cx } from "./ui/Primitives.jsx";
+import { Icon, Button, Input, cx } from "./ui/Primitives.jsx";
 import { Screen, Column, Empty } from "./ui/Layout.jsx";
 import { Img } from "./ui/Img.jsx";
 import { CommunityPauseNotice } from "./CommunityPause.jsx";
+import { HomeHero } from "./events/HomeHero.jsx";
 
 
 const compact = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`);
@@ -83,10 +84,10 @@ function RowSkeleton() {
   );
 }
 
-export function ExploreScreen({ subTab, setSubTab, clubs, communities, onOpen, joinedIds = [], onJoinToggle, onCreate }) {
+export function ExploreScreen({ scope, setScope, clubs, communities, onOpen, joinedIds = [], onJoinToggle, onCreate }) {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [scope, setScope] = useState("all");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [cat, setCat] = useState(null);
 
   useEffect(() => {
@@ -126,114 +127,120 @@ export function ExploreScreen({ subTab, setSubTab, clubs, communities, onOpen, j
   ];
 
   return (
-    <Screen>
-      <Column className="pt-8 pb-16">
-        <CommunityPauseNotice className="mb-6" />
+    <Screen className="dark xp-communities-screen">
+      <div className="xp-page">
+        <HomeHero
+          title="Find your people."
+          subtitle="Explore the clubs and student communities at Manipal University Jaipur."
+        />
+      </div>
+      <div className="lg:pl-[72px]">
+        <Column className="pt-6 pb-16">
+          <CommunityPauseNotice className="mb-6" />
 
-        <div className="max-w-xl mx-auto">
-          <h1 className="text-3xl font-bold text-ink text-center">
-            Find your{" "}
-            <span className="text-accent">
-              people
-            </span>
-          </h1>
-          <p className="text-base text-ink-2 text-center mt-2">
-            Every club and student community on campus.
+          <div className="flex flex-wrap items-center gap-2">
+            {SCOPES.map((s) => (
+              <button
+                key={s.key}
+                aria-pressed={scope === s.key}
+                onClick={() => setScope(s.key)}
+                className={cx(
+                  "h-8 px-4 rounded-full text-xs font-semibold transition-colors",
+                  scope === s.key ? "bg-solid text-solid-ink" : "text-ink-2 hover:bg-bg-sunken hover:text-ink"
+                )}
+              >
+                {s.label}
+                <span className={cx("ml-1.5 tabular-nums", scope === s.key ? "opacity-60" : "text-ink-3")}>{s.n}</span>
+              </button>
+            ))}
+            <span className="w-px h-5 bg-line mx-1" />
+            <button
+              onClick={() => setCat(null)}
+              aria-pressed={!cat}
+              className={cx(
+                "h-8 px-3.5 rounded-full text-xs font-semibold transition-colors",
+                !cat ? "bg-bg-sunken text-ink" : "text-ink-2 hover:bg-bg-sunken hover:text-ink"
+              )}
+            >
+              All topics
+            </button>
+            {CATEGORIES.filter((c) => counts[c.name]).map((c) => (
+              <button
+                key={c.name}
+                aria-pressed={cat === c.name}
+                onClick={() => setCat(cat === c.name ? null : c.name)}
+                className={cx(
+                  "inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-semibold transition-colors",
+                  cat === c.name ? "bg-bg-sunken text-ink ring-1 ring-line-strong" : "text-ink-2 hover:bg-bg-sunken hover:text-ink"
+                )}
+              >
+                <Icon name={c.msr} size={15} className={c.tint} />
+                {c.name}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-label="Search directory"
+              aria-controls="community-directory-search"
+              aria-expanded={searchOpen}
+              onClick={() => {
+                if (searchOpen) setQuery("");
+                setSearchOpen(!searchOpen);
+              }}
+              className="ml-auto grid size-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-bg-sunken hover:text-ink"
+            >
+              <Icon name={searchOpen ? "close" : "search"} size={20} />
+            </button>
+          </div>
+
+          <div id="community-directory-search" hidden={!searchOpen} className="mt-3 max-w-md">
+            {searchOpen && (
+              <Input
+                autoFocus
+                type="search"
+                aria-label="Search communities and clubs"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search communities and clubs"
+                className="h-11 rounded-full px-4"
+              />
+            )}
+          </div>
+
+          <p className="text-xs text-ink-2 mt-6 mb-3 tabular-nums">
+            {loading
+              ? "Loading communities…"
+              : <>{results.length} {results.length === 1 ? "result" : "results"}{cat && <> in <span className="font-semibold text-ink">{cat}</span></>}</>}
           </p>
 
-          <div className="relative mt-6">
-            <Icon name="search" size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search communities, clubs or interests"
-              className="h-12 pl-12 pr-11 rounded-full text-md"
+          {loading ? (
+            <div className="rounded-2xl border border-line overflow-hidden">
+              {Array.from({ length: 6 }).map((_, i) => <RowSkeleton key={i} />)}
+            </div>
+          ) : results.length === 0 ? (
+            <Empty
+              icon="search_off"
+              title="Nothing found"
+              body="Try a different search, or clear the topic filter."
+              action={
+                <Button tone="blue" onClick={() => { setQuery(""); setCat(null); }}>Clear filters</Button>
+              }
             />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                aria-label="Clear"
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 grid place-items-center w-6 h-6 rounded-full bg-ink-3/25 text-ink hover:bg-ink-3/40"
-              >
-                <Icon name="close" size={14} />
-              </button>
-            )}
-          </div>
-
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 mt-8">
-          {SCOPES.map((s) => (
-            <button
-              key={s.key}
-              onClick={() => { setScope(s.key); setSubTab(s.key === "all" ? subTab : s.key); }}
-              className={cx(
-                "h-8 px-4 rounded-full text-xs font-semibold transition-colors",
-                scope === s.key ? "bg-solid text-solid-ink" : "text-ink-2 hover:bg-bg-sunken hover:text-ink"
-              )}
-            >
-              {s.label}
-              <span className={cx("ml-1.5 tabular-nums", scope === s.key ? "opacity-60" : "text-ink-3")}>{s.n}</span>
-            </button>
-          ))}
-          <span className="w-px h-5 bg-line mx-1" />
-          <button
-            onClick={() => setCat(null)}
-            className={cx(
-              "h-8 px-3.5 rounded-full text-xs font-semibold transition-colors",
-              !cat ? "bg-bg-sunken text-ink" : "text-ink-2 hover:bg-bg-sunken hover:text-ink"
-            )}
-          >
-            All topics
-          </button>
-          {CATEGORIES.filter((c) => counts[c.name]).map((c) => (
-            <button
-              key={c.name}
-              onClick={() => setCat(cat === c.name ? null : c.name)}
-              className={cx(
-                "inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-semibold transition-colors",
-                cat === c.name ? "bg-bg-sunken text-ink ring-1 ring-line-strong" : "text-ink-2 hover:bg-bg-sunken hover:text-ink"
-              )}
-            >
-              <Icon name={c.msr} size={15} className={c.tint} />
-              {c.name}
-            </button>
-          ))}
-        </div>
-
-        <p className="text-xs text-ink-2 mt-6 mb-3 tabular-nums">
-          {loading
-            ? "Loading communities…"
-            : <>{results.length} {results.length === 1 ? "result" : "results"}{cat && <> in <span className="font-semibold text-ink">{cat}</span></>}</>}
-        </p>
-
-        {loading ? (
-          <div className="rounded-2xl border border-line overflow-hidden">
-            {Array.from({ length: 6 }).map((_, i) => <RowSkeleton key={i} />)}
-          </div>
-        ) : results.length === 0 ? (
-          <Empty
-            icon="search_off"
-            title="Nothing found"
-            body="Try a different search, or clear the topic filter."
-            action={
-              <Button tone="blue" onClick={() => { setQuery(""); setCat(null); }}>Clear filters</Button>
-            }
-          />
-        ) : (
-          <div className="rounded-2xl border border-line overflow-hidden">
-            {results.map((c) => (
-              <Row
-                key={c.id}
-                c={c}
-                joined={joinedIds.includes(c.id)}
-                onOpen={onOpen}
-                onJoin={onJoinToggle}
-              />
-            ))}
-          </div>
-        )}
-      </Column>
+          ) : (
+            <div className="rounded-2xl border border-line overflow-hidden">
+              {results.map((c) => (
+                <Row
+                  key={c.id}
+                  c={c}
+                  joined={joinedIds.includes(c.id)}
+                  onOpen={onOpen}
+                  onJoin={onJoinToggle}
+                />
+              ))}
+            </div>
+          )}
+        </Column>
+      </div>
     </Screen>
   );
 }

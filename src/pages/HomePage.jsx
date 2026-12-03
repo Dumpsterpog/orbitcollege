@@ -8,6 +8,12 @@ export default function HomePage() {
 
   return (
     <EventsScreen
+      home
+      onSearch={o.openSearch}
+      onExplore={() => navigate("/explore/MUJ")}
+      joinedCommunities={o.joinedCommunities}
+      onOpenCommunity={o.setSelectedCommunity}
+      onFindCommunities={() => navigate("/communities")}
       events={o.events}
       registeredEventIds={o.registeredEventIds}
       passes={o.myPasses}
