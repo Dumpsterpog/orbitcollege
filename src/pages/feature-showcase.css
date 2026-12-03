@@ -1,0 +1,241 @@
+.orbit-showcase {
+  /* Total height decides how long the phone stays pinned. */
+  --showcase-height: 450svh;
+  --phone-height: min(86svh, 760px);
+  --phone-ratio: 9 / 19.5;
+  position: relative;
+  height: var(--showcase-height);
+  background: #111;
+  color: #fff;
+}
+
+.orbit-showcase-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+}
+
+/* ---- phone: white rim, black bezel, dynamic island ---- */
+.orbit-showcase-phone {
+  position: relative;
+  grid-area: 1 / 1;
+  height: var(--phone-height);
+  aspect-ratio: var(--phone-ratio);
+  /* Thick black bezel inside a thin white titanium rim, like the reference. */
+  border: 11px solid #030303;
+  border-radius: 60px;
+  background: #030303;
+  box-shadow:
+    inset 0 0 0 1.5px #2b2c2e,
+    0 0 0 2px #0b0b0b,
+    0 0 0 4px #f0f2f3,
+    0 0 0 5px #8d9093,
+    0 34px 90px rgb(0 0 0 / 60%);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.orbit-showcase-status {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 6px 22px 0 0;
+  color: #111;
+  pointer-events: none;
+}
+
+.orbit-showcase-status span {
+  position: absolute;
+  left: 27px;
+  top: 17px;
+  font: 600 15.5px/1 -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
+  letter-spacing: -.01em;
+}
+
+.orbit-showcase-island {
+  position: absolute;
+  z-index: 5;
+  top: 11px;
+  left: calc(50% - 47px);
+  width: 94px;
+  height: 27px;
+  border-radius: 20px;
+  background: #000;
+}
+
+.orbit-showcase-screens { position: absolute; inset: 0; }
+
+.orbit-showcase-screen {
+  --in: 0;
+  position: absolute;
+  inset: 0;
+  padding-top: 52px;
+  color: #111;
+  background:
+    linear-gradient(#d4e8f0 0 88px, transparent 88px),
+    linear-gradient(180deg, #cde6ee 0%, #cfe8ee 50%, #d2ecf0 100%);
+  /* The first screen is the base; later ones slide up over it. */
+  transform: translate3d(0, calc((1 - var(--in)) * 100%), 0);
+  will-change: transform;
+  font-family: -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
+}
+
+.orbit-showcase-screen:first-child { transform: none; }
+
+.orbit-showcase-title {
+  height: 28px;
+  margin-bottom: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.orbit-showcase-section {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0 14px 10px 14px;
+}
+
+.orbit-showcase-section strong { display: block; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.orbit-showcase-section small { display: block; margin-top: 3px; color: #46535a; font-size: 12px; }
+
+.orbit-showcase-section i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: #0b0b0b;
+  color: #fff;
+}
+
+/* One translucent panel; each row is a message-style entry with a face stack. */
+.orbit-showcase-cards { margin: 0 14px; border-radius: 6px; overflow: hidden; }
+
+.orbit-showcase-cards figure {
+  /* Each row flies in a beat after the one before it. */
+  --k: clamp(0, calc(var(--in) * 2.2 - var(--card) * .4), 1);
+  margin: 0;
+  padding: 15px 14px 14px;
+  background: rgb(255 255 255 / 46%);
+  border-top: 1px solid rgb(0 0 0 / 7%);
+  opacity: var(--k);
+  transform: translate3d(calc((1 - var(--k)) * 42px), calc((1 - var(--k)) * 70px), 0) rotate(calc((1 - var(--k)) * 6deg));
+  will-change: transform, opacity;
+}
+
+.orbit-showcase-cards figure:first-child { border-top: 0; }
+
+.orbit-showcase-cards figure > strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+}
+
+.orbit-showcase-cards figure > small { display: block; margin-top: 6px; color: #56646b; font-size: 11.5px; }
+
+.orbit-showcase-faces { display: flex; align-items: center; margin-top: 11px; }
+
+.orbit-showcase-faces img {
+  width: 22px;
+  height: 22px;
+  margin-right: -5px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #e6f1f4;
+}
+
+.orbit-showcase-faces b {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+/* ---- copy: heading left, details right, sliding off the stage ----
+   Measured from partiful.com: the three copies are stacked one stage-height
+   apart and slide up together, so a copy leaves by moving out of the clipped
+   stage rather than fading. Both columns are 318px wide, vertically centred
+   inside a 128px-top / 64px-bottom padding. */
+.orbit-showcase-copies {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.orbit-showcase-copy {
+  --slide: 0px;
+  position: absolute;
+  inset: 0;
+  transform: translate3d(0, var(--slide), 0);
+  will-change: transform;
+}
+
+.orbit-showcase-heading,
+.orbit-showcase-details {
+  position: absolute;
+  top: 0;
+  width: min(318px, 22.3vw);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 128px 0 64px;
+}
+
+.orbit-showcase-heading { left: 8.98%; }
+.orbit-showcase-details { right: 8.9%; }
+
+.orbit-showcase-copy:not([inert]) :is(.orbit-showcase-heading, .orbit-showcase-details) { pointer-events: auto; }
+
+.orbit-landing main .orbit-showcase-heading h2 { font-size: clamp(40px, 3.9vw, 56px); line-height: 1; text-transform: uppercase; }
+.orbit-showcase-details p { margin: 0 0 23px; color: #d2d2d2; font-size: 18px; line-height: 1.2; letter-spacing: -.02em; }
+.orbit-showcase-details .orbit-landing-button { min-height: 48px; border-radius: 100px; font-size: 16px; }
+
+.orbit-showcase:not([data-ready]) .orbit-showcase-copy,
+.orbit-showcase:not([data-ready]) .orbit-showcase-screen:not(:first-child) { visibility: hidden; }
+
+@media (max-width: 800px) {
+  .orbit-showcase { --phone-height: min(56svh, 470px); }
+  .orbit-showcase-stage { place-items: start center; padding-top: 86px; }
+  .orbit-showcase-phone { border-width: 7px; border-radius: 42px; }
+  /* Phones: heading and details stack under the phone, same slide. */
+  .orbit-showcase-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 24px 28px;
+    text-align: center;
+  }
+  .orbit-showcase-heading,
+  .orbit-showcase-details { position: static; width: auto; height: auto; padding: 0; align-items: center; }
+  .orbit-landing main .orbit-showcase-heading h2 { font-size: clamp(34px, 9vw, 46px); }
+  .orbit-showcase-details p { margin: 8px 0 16px; font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-showcase-screen, .orbit-showcase-cards figure, .orbit-showcase-copy { will-change: auto; }
+}

@@ -4,6 +4,8 @@ import { Screen } from "./ui/Layout.jsx";
 import { Icon, cx } from "./ui/Primitives.jsx";
 import { CampusCalendar } from "./events/Calendar.jsx";
 import { EventAvailability } from "./events/EventAvailability.jsx";
+import { ExploreHero } from "./events/ExploreHero.jsx";
+import { ExploreRows } from "./events/ExploreRows.jsx";
 import { isDemoOpen, isRegistrationClosed } from "./events/eventNotice.js";
 import { useImageSrc } from "./ui/Img.jsx";
 import { cheapestPass, isEarlyBird, rupees } from "../data/passes.js";
@@ -90,75 +92,6 @@ const RANGES = [
 // Colour per badge, as whole class strings so Tailwind's scanner keeps them.
 // The poster doubles as the page banner and as the fallback card cover.
 const EVENT_POSTER = "/techideate_51.jpg";
-
-const BANNER_SLIDES = [
-  { src: "/techideate_51.jpg", alt: "TechIdeate 2026, Beyond Human", fit: "cover" },
-  { src: "/mujsideview.png", alt: "Campus events at Manipal University Jaipur", fit: "cover" },
-];
-
-function BannerSlides({ slides, interval = 5000 }) {
-  const [at, setAt] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    if (paused || slides.length < 2) return;
-    // Someone who has asked their system to stop animations gets the first
-    // slide and the dots, not a carousel moving under them.
-    let reduce = false;
-    try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { /* assume motion is fine */ }
-    if (reduce) return;
-    const t = setInterval(() => setAt((n) => (n + 1) % slides.length), interval);
-    return () => clearInterval(t);
-  }, [paused, slides.length, interval]);
-
-  return (
-    <section
-      className="relative w-full rounded-2xl border border-line overflow-hidden bg-bg-sunken aspect-[16/9]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-      aria-roledescription="carousel"
-    >
-      {slides.map((slide, i) => (
-        <div
-          key={slide.src}
-          className={cx(
-            "absolute inset-0 transition-opacity duration-700",
-            i === at ? "opacity-100" : "opacity-0 pointer-events-none"
-          )}
-          aria-hidden={i !== at}
-        >
-          <img src={slide.src} alt="" aria-hidden="true"
-               className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60" />
-          <img src={slide.src} alt={slide.alt} loading={i === 0 ? "eager" : "lazy"}
-               className={cx("relative w-full h-full", slide.fit === "contain" ? "object-contain" : "object-cover")} />
-        </div>
-      ))}
-
-      {slides.length > 1 && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center">
-          {slides.map((slide, i) => (
-            <button
-              key={slide.src}
-              onClick={() => setAt(i)}
-              aria-label={`Show ${slide.alt}`}
-              aria-current={i === at}
-              className="grid place-items-center h-8 w-8 -my-3"
-            >
-              <span
-                className={cx(
-                  "block h-2 rounded-full transition-all",
-                  i === at ? "w-6 bg-white" : "w-2 bg-white/50 hover:bg-white/80"
-                )}
-              />
-            </button>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
 
 function TicketsLive({ event, registered, onRegister, onOpenPass }) {
   if (!event) return null;
@@ -410,204 +343,15 @@ export function EventsScreen({
 
   return (
     <Screen>
-      <div className="w-full mx-auto px-4 sm:px-6 py-6 grid justify-center gap-6
-        grid-cols-1 max-w-[1420px] lg:grid-cols-[minmax(0,760px)_360px]">
-
-        <div className="min-w-0 flex flex-col gap-4">
-          <TicketsLive
-            event={next}
-            registered={next ? registeredEventIds.includes(next.id) : false}
-            onRegister={onRegister}
-            onOpenPass={onRegister}
-          />
-          <BannerSlides slides={BANNER_SLIDES} />
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
-              {live.map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setFilter(f.key)}
-                  className={cx(
-                    "inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-[12.5px] font-semibold transition-colors",
-                    filter === f.key
-                      ? "bg-accent text-accent-ink"
-                      : "bg-bg-raised border border-line text-ink-2 hover:text-ink hover:border-line-strong"
-                  )}
-                >
-                  <Icon name={f.icon} size={15} />
-                  {f.label}
-                </button>
-              ))}
-            </div>
-
-            <RangePicker value={range} options={RANGES} onChange={setRange} />
-          </div>
-
-          {shown.length === 0 ? (
-            <div className="bg-bg-raised rounded-2xl border border-line py-16 text-center">
-              <p className="text-lg font-bold text-ink">Nothing scheduled</p>
-              <p className="text-base text-ink-2 mt-2 max-w-[36ch] mx-auto leading-relaxed">
-                {events.length === 0
-                  ? "No events have been posted yet."
-                  : "Nothing matches those filters."}
-              </p>
-              {events.length > 0 && (
-                <button
-                  onClick={() => { setFilter("all"); setRange("all"); setDay(null); }}
-                  className="mt-5 h-10 px-5 rounded-full bg-accent text-accent-ink text-[13px] font-semibold"
-                >
-                  Clear filters
-                </button>
-              )}
-            </div>
-          ) : (
-            shown.map((e) => (
-              <EventCard
-                key={e.id}
-                e={e}
-                registered={registeredEventIds.includes(e.id)}
-                onRegister={onRegister}
-                onOpen={onOpenEvent}
-              />
-            ))
-          )}
-        </div>
-
-        <aside className="hidden lg:block h-full">
-          <div className="sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto no-scrollbar pr-1 flex flex-col gap-4">
-            {passes.length > 0 && (
-              <section className="w-full bg-bg-raised rounded-2xl border border-line p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <Icon name="confirmation_number" size={18} className="text-c-green" />
-                  <h3 className="text-[14px] font-bold text-ink tracking-tight">
-                    {passes.length === 1 ? "Your pass" : "Your passes"}
-                  </h3>
-                </div>
-
-                <div className="flex flex-col gap-3">
-                  {passes.map((pass) => {
-                    const ev = events.find((e) => e.id === pass.eventId);
-                    const title = ev?.title || pass.eventTitle || "Event";
-                    const ready = pass.status === "verified" && pass.passCode;
-                    const waiting = pass.status === "payment_claimed";
-                    return (
-                      <div key={pass.eventId} className="rounded-xl bg-bg-sunken px-3.5 py-3">
-                        <p className="text-[13.5px] font-semibold text-ink truncate">{title}</p>
-                        <p className="flex items-start gap-1.5 text-xs text-ink-2 mt-1 leading-relaxed">
-                          <Icon
-                            name={ready ? "check_circle" : waiting ? "schedule" : "info"}
-                            size={14}
-                            className={cx("mt-0.5 shrink-0", ready ? "text-c-green" : waiting ? "text-c-amber" : "text-c-blue")}
-                          />
-                          <span>
-                            {ready
-                              ? "Confirmed. Your QR pass is on your profile."
-                              : waiting
-                                ? "We have your payment. The organisers are checking it, and your QR pass appears here once it is confirmed."
-                                : "Registration started. Finish the payment step to get your pass."}
-                          </span>
-                        </p>
-                        <button
-                          onClick={() => onOpenPass?.(pass)}
-                          className="mt-2 text-xs font-semibold text-accent hover:underline"
-                        >
-                          {ready ? "View your pass" : waiting ? "See your registration" : "Finish registering"}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            <CampusCalendar
-              events={sorted}
-              selected={day}
-              onSelect={setDay}
-              onOpenEvent={(e) => onRegister?.(e)}
-              onViewAll={() => { setDay(null); setFilter("all"); setRange("all"); }}
-            />
-
-            <section className="w-full bg-bg-raised rounded-2xl border border-line p-4">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Icon name="schedule" size={18} className="text-accent" />
-                  <h3 className="text-[14px] font-bold text-ink tracking-tight truncate">Upcoming Events</h3>
-                </div>
-              </div>
-
-              {upcoming.length === 0 ? (
-                <p className="text-[13px] text-ink-2 py-2">Nothing scheduled yet.</p>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {upcoming.map((e) => (
-                    <button
-                      key={e.id}
-                      onClick={() => onOpenEvent?.(e)}
-                      className="group flex items-center gap-3 p-2 rounded-xl hover:bg-bg-sunken transition-colors text-left"
-                    >
-                      <span className="w-[62px] shrink-0 py-2 rounded-xl bg-accent-wash text-center">
-                        <span className="block text-[11px] font-bold text-accent leading-none">
-                          {dayLabel(e.startsAt) || "TBA"}
-                        </span>
-                        <span className="block text-[11px] text-ink-2 mt-1">
-                          {timeLabel(e.startsAt) || e.when || ""}
-                        </span>
-                      </span>
-
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[13px] font-bold text-ink truncate group-hover:text-accent transition-colors">
-                          {e.title}
-                        </span>
-                        {e.where && (
-                          <span className="flex items-center gap-1 text-[11.5px] text-ink-2 truncate mt-0.5">
-                            <Icon name="location_on" size={12} className="text-ink-3 shrink-0" />
-                            {e.where}
-                          </span>
-                        )}
-                        <EventAvailability event={e} className="mt-2" compact />
-                      </span>
-
-                      <Icon name="chevron_right" size={18} className="text-ink-3 shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {live.length > 1 && (
-              <section className="w-full bg-bg-raised rounded-2xl border border-line p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <Icon name="groups" size={18} className="text-c-violet" />
-                  <h3 className="text-[14px] font-bold text-ink tracking-tight">Event Categories</h3>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {live.filter((f) => f.key !== "all").map((f) => {
-                    const cat = CATEGORIES.find((x) => x.name === f.key);
-                    const count = events.filter((e) => e.category === f.key).length;
-                    return (
-                      <button
-                        key={f.key}
-                        onClick={() => setFilter(f.key)}
-                        className={cx(
-                          "flex flex-col items-center gap-1.5 py-3 rounded-xl transition-colors",
-                          filter === f.key ? "bg-accent-wash" : "bg-bg-sunken hover:bg-bg-hover"
-                        )}
-                      >
-                        <Icon name={f.icon} size={19} className={cat?.tint || "text-ink-2"} />
-                        <span className="text-[11px] font-semibold text-ink text-center leading-tight px-1">
-                          {f.label}
-                        </span>
-                        <span className="text-[10.5px] text-ink-3 tabular-nums">{count}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-          </div>
-        </aside>
+      {/* The explore page: dark whatever the theme, as on the reference. */}
+      <div className="xp-page">
+        <ExploreHero place="MUJ" />
+        <ExploreRows
+          events={events}
+          registeredEventIds={registeredEventIds}
+          onRegister={onRegister}
+          onOpenEvent={onOpenEvent}
+        />
       </div>
     </Screen>
   );

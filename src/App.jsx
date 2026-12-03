@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { matchPath, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { OrbitProvider } from "./context/OrbitContext.jsx";
 import { FONT_IMPORT } from "./data/constants.js";
 import { communityTrendScore, slugify, timeAgo } from "./utils/helpers.js";
@@ -15,7 +15,7 @@ import { TopBar } from "./components/TopBar.jsx";
 import { BottomNav } from "./components/BottomNav.jsx";
 import { Sidebar } from "./components/Sidebar.jsx";
 import { GuestBanner, Toast, ThemeNotice, Logo } from "./components/Common.jsx";
-import { Onboarding } from "./components/Onboarding.jsx";
+import { loginPath } from "./utils/loginRoute.js";
 import { ReportModal } from "./components/ReportModal.jsx";
 
 
@@ -35,6 +35,8 @@ const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === "true";
 
 export default function App() {
   const location = useLocation();
+  const isLogin = Boolean(matchPath("/login", location.pathname));
+  const currentDestination = location.pathname + location.search + location.hash;
   const navigate = useNavigate();
   useViewportHeight(); // keyboard-float fix — see utils/useViewportHeight.js
   const { theme, mode: themeMode, toggleTheme, setThemeMode, themeNotice, dismissThemeNotice } = useTheme(); // see utils/useTheme.js
@@ -66,6 +68,7 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
   useEffect(() => {
+    if (isLogin) return;
     const onKey = (e) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target;
@@ -76,7 +79,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate]);
+  }, [isLogin, navigate]);
   const [teaPosts, setTeaPosts] = useState([]); // real, Firestore-backed — see fetchTea()
   const [myTeaVotes, setMyTeaVotes] = useState({}); // Tea tab: postId -> "true" | "cap"
   const [myTeaReactions, setMyTeaReactions] = useState({}); // Confessions tab: postId -> emoji
@@ -352,7 +355,7 @@ export default function App() {
     setJoinedIds((ids) => [...ids, mapped.id]);
     showToast("Community created");
     setShowCreate(false);
-    navigate("/");
+    navigate("/home");
   };
 
   const handleUpdateCommunity = async (id, updates) => {
@@ -595,7 +598,7 @@ export default function App() {
     if (community) setSelectedCommunity(community);
   };
 
-  // Verify / log in / log out all route back to the initial onboarding page.
+  // Verify, log in, and log out use the same routed sign-in page.
   const goToInitialPage = async () => {
     await fbSignOut();
     setAuthUser(null);
@@ -603,6 +606,7 @@ export default function App() {
     setJoinedIds([]);
     setRegisteredEventIds([]);
     setStage("onboarding");
+    navigate(loginPath({ next: currentDestination }));
   };
 
   const shellClass = "w-full h-[var(--app-height,100dvh)] bg-bg text-ink overflow-hidden relative flex flex-col";
@@ -620,35 +624,46 @@ export default function App() {
     );
   }
 
-  if (stage === "onboarding") {
+  if (isLogin) {
     return (
-      <div className={shellClassAuth} style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
-        <style>{FONT_IMPORT}</style>
-        <Onboarding
-          onDone={async (name, interests) => {
-            const fbUser = auth?.currentUser;
-            if (fbUser) {
-              setAuthUser({ id: fbUser.uid, email: fbUser.email });
-              setUser({ name, verified: true, interests });
-              fetchMyJoins(fbUser.uid);
-              fetchMyRegistrations(fbUser.uid);
-            }
-            setStage("app");
-          }}
-          onGuest={() => { setUser({ name: "Guest", verified: false, interests: [] }); setStage("app"); }}
-        />
-      </div>
+      <Outlet context={{
+        authUser,
+        onDone: (name, interests) => {
+          const fbUser = auth?.currentUser;
+          if (fbUser) {
+            setAuthUser({ id: fbUser.uid, email: fbUser.email });
+            setUser((current) => ({ ...current, name, verified: true, interests }));
+            fetchMyJoins(fbUser.uid);
+            fetchMyRegistrations(fbUser.uid);
+          }
+          setStage("app");
+        },
+        onGuest: () => {
+          setUser({ name: "Guest", verified: false, interests: [] });
+          setStage("app");
+        },
+      }} />
     );
   }
 
-  const TAB_FOR_PATH = { "": "home", explore: "explore", events: "events", profile: "profile", settings: "settings" };
-  const seg = location.pathname.replace(/^\/+|\/+$/g, "").split("/")[0];
-  const activeTab = TAB_FOR_PATH[seg] || "home";
+  if (stage === "onboarding") {
+    return <Navigate to={loginPath({ signup: true, next: currentDestination })} replace />;
+  }
+
+  const TAB_FOR_PATH = { home: "home", communities: "communities", events: "events", profile: "profile", settings: "settings" };
+  const parts = location.pathname.replace(/^\/+|\/+$/g, "").split("/");
+  const seg = parts[0];
+  // Explore is the events page for a specific campus.
+  const onExplorePage = seg === "explore" && Boolean(parts[1]);
+  // Home shares the explore page, so it gets the same floating chrome.
+  const onCommunitiesPage = seg === "communities";
+  const onHeroPage = onExplorePage || onCommunitiesPage || !seg || seg === "home";
+  const activeTab = onExplorePage ? "events" : (TAB_FOR_PATH[seg] || "home");
 
   const SUBPAGE_SEGMENTS = ["c", "create", "search", "tea"];
   const showingSubPage = SUBPAGE_SEGMENTS.includes(seg);
 
-  const goToTab = (tab) => navigate(tab === "home" ? "/" : `/${tab}`);
+  const goToTab = (tab) => navigate(tab === "events" ? "/explore/MUJ" : `/${tab}`);
 
   const setSelectedCommunity = (c) => { if (c?.id) navigate(`/c/${c.id}`); };
 
@@ -705,9 +720,13 @@ export default function App() {
           onSupport={() => showToast("Email team.orbit@gmail.com and we will answer")}
           onSignOut={goToInitialPage}
           badges={{ events: openEventCount }}
+          floating={onHeroPage}
+          themeMode={themeMode}
+          onThemeChange={setThemeMode}
+          email={authUser?.email}
         />
 
-        <div className="flex-1 flex flex-col overflow-hidden lg:h-full min-w-0">
+        <div className="relative flex-1 flex flex-col overflow-hidden lg:h-full min-w-0">
           {!showingSubPage && (
             <TopBar
               notifOpen={notifOpen}
@@ -721,6 +740,9 @@ export default function App() {
               onOpenProfile={() => goToTab("profile")}
               onOpenSettings={() => goToTab("settings")}
               onSignIn={goToInitialPage}
+              overlay={onHeroPage}
+              showUtilities={onCommunitiesPage || !onHeroPage}
+              crumb={[onCommunitiesPage ? "Communities" : onExplorePage ? "Explore" : "Home", "MUJ"]}
             />
           )}
 
