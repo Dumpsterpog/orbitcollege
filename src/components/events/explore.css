@@ -8,6 +8,11 @@
 
 :root { --xp-page-bg: 17 17 17; }
 
+.xp-communities-screen.dark {
+  --bg: var(--xp-page-bg);
+  color: rgb(var(--ink));
+}
+
 .xp-page {
   --xp-inset: 0px;
   --xp-margin: 24px;
