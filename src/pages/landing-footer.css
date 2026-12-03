@@ -102,6 +102,10 @@
 .orbit-closing-links ul:nth-child(4) { width: 245px; }
 .orbit-closing-links li { padding: 8px 20px; color: var(--closing-muted, #b0b0b0); font-size: 16px; line-height: 20px; }
 
+.orbit-closing-links a:hover,
+.orbit-closing-links a:focus-visible { text-decoration: underline; }
+.orbit-closing-links a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
 .orbit-closing-brand {
   display: inline-flex;
   align-self: flex-end;

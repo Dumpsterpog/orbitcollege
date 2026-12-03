@@ -1,10 +1,16 @@
 import { Orbit } from "lucide-react";
+import { Link } from "react-router-dom";
 import "./landing-footer.css";
 
 const panels = [
   { label: "Host an event", title: "Bring campus together", image: "/landing/footer/host.webp" },
   { label: "Explore events", title: "Find your people", image: "/landing/footer/explore.webp" },
 ];
+
+const legalLinks = {
+  "Terms of service": "/terms",
+  "Privacy policy": "/privacy",
+};
 
 const footerGroups = [
   ["Explore", "Clubs", "Communities", "Campus events", "LocaliTea"],
@@ -41,7 +47,11 @@ export default function LandingFooter() {
         <div className="orbit-closing-links">
           {footerGroups.map(([heading, ...items]) => (
             <ul aria-label={heading} key={heading}>
-              {items.map((item) => <li key={item}>{item}</li>)}
+              {items.map((item) => (
+                <li key={item}>
+                  {legalLinks[item] ? <Link to={legalLinks[item]}>{item}</Link> : item}
+                </li>
+              ))}
             </ul>
           ))}
         </div>

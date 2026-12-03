@@ -8,7 +8,6 @@ import OccasionsDeck from "./OccasionsDeck.jsx";
 import FeatureShowcase from "./FeatureShowcase.jsx";
 import SpiralCTA from "./SpiralCTA.jsx";
 import LandingHeader from "./LandingHeader.jsx";
-import HeroConversation from "./HeroConversation.jsx";
 import useClosingPalette from "./useClosingPalette.js";
 import "./landing.css";
 
@@ -125,24 +124,16 @@ function PhonePreview({ screen, rows, color }) {
 
 export default function LandingPage() {
   const landing = useRef(null);
+  const heroImageRef = useRef(null);
   useClosingPalette(landing);
 
   return (
     <div className="orbit-landing" ref={landing}>
-      <LandingHeader />
+      <LandingHeader heroImageRef={heroImageRef} />
       <main>
         <section className="orbit-landing-hero" aria-labelledby="orbit-landing-title">
-          <div className="orbit-landing-hero-inner">
-            <div className="orbit-landing-hero-copy">
-              <h1 id="orbit-landing-title">Campus<br />comes alive</h1>
-              <p>Discover events & find your people</p>
-              <div className="orbit-landing-actions">
-                <PreviewButton light>Explore events</PreviewButton>
-                <PreviewButton>Join Orbit</PreviewButton>
-              </div>
-            </div>
-            <div className="orbit-landing-hero-chat"><HeroConversation /></div>
-          </div>
+          <h1 id="orbit-landing-title" className="orbit-landing-sr">Orbit: discover events and find your people</h1>
+          <img ref={heroImageRef} src="/landing/hero-orbit.webp" alt="" fetchPriority="high" decoding="async" draggable={false} />
         </section>
 
         <CampusMarquee />

@@ -41,46 +41,31 @@
 
 .orbit-landing-button.is-light { background: #fdfdfb; color: #111; }
 
+/* The opener is one full-width photo with the wordmark in it. The header sits on top. */
 .orbit-landing-hero {
-  --hero-bottom-space: clamp(0px, 13.4vw, 255px);
-  min-height: calc(100svh + var(--hero-bottom-space));
-  display: flex;
-  align-items: flex-end;
-  padding: clamp(106px, 20svh, 175px) 0 calc(clamp(24px, 7.5svh, 65px) + var(--hero-bottom-space));
+  position: relative;
+  height: max(100svh, 520px);
+  overflow: hidden;
   background: #000;
-  color: #fdfdfb;
 }
-.orbit-landing-hero { align-items: center; }
-/* Copy on the left, the group chat over a photo on the right, like the reference. */
-.orbit-landing-hero-inner {
-  width: min(73.5%, 1396px);
-  margin-inline: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 50px;
+.orbit-landing-hero img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* the artwork is black around the lettering, so the sides blend into the hero's black */
+  object-position: 50% 50%;
 }
-.orbit-landing-hero-chat { justify-self: end; width: min(100%, 548px); }
-.orbit-landing-hero h1 {
-  font-size: clamp(3.5rem, min(7.2vw, 15.65svh), 8.5rem);
-  line-height: 1;
-  letter-spacing: -.023em;
-  transform: scaleX(.87);
-  transform-origin: left;
+.orbit-landing-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
-.orbit-landing-hero p {
-  margin-top: clamp(12px, 2.53svh, 22px);
-  font-size: clamp(1.15rem, min(1.6vw, 3.55svh), 1.9rem);
-  letter-spacing: -.06em;
-  font-weight: 500;
-}
-.orbit-landing-hero .orbit-landing-actions { margin-top: clamp(20px, 6.45svh, 56px); }
-.orbit-landing-hero .orbit-landing-button {
-  min-height: clamp(44px, 7.36svh, 64px);
-  padding-inline: clamp(16px, 1.53vw, 29px);
-  font-size: clamp(16px, 1.06vw, 20px);
-}
-.orbit-landing-hero .orbit-landing-button:not(.is-light) { border-color: #4a4a4a; }
 
 .orbit-landing-marquee {
   --marquee-step: clamp(270px, 25.65vw, 488px);
@@ -259,12 +244,6 @@
 
 @media (max-width: 800px) {
   .orbit-landing-wrap, .orbit-landing-hero-inner { width: calc(100% - 40px); }
-  .orbit-landing-hero { --hero-bottom-space: 0px; padding-block: 106px clamp(24px, 6.4svh, 54px); }
-  .orbit-landing-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 36px; }
-  .orbit-landing-hero-chat { justify-self: center; width: min(100%, 420px); }
-  .orbit-landing-hero h1 { font-size: clamp(2.75rem, min(12vw, 16svh), 6.5rem); }
-  .orbit-landing-hero .orbit-landing-actions { margin-top: clamp(18px, 4svh, 34px); gap: 10px; }
-  .orbit-landing-hero .orbit-landing-button { min-height: 52px; padding-inline: 15px; font-size: 16px; }
   .orbit-landing-marquee {
     --marquee-step: min(50vw, 340px);
     --marquee-card-width: min(61vw, 340px);

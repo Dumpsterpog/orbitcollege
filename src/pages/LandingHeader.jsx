@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Orbit } from "lucide-react";
+import { Link } from "react-router-dom";
+import { loginPath } from "../utils/loginRoute.js";
 import {
   Chalkboard, Coffee, Confetti, Flag, Laptop, List, MicrophoneStage,
   MusicNotes, Trophy, UsersThree, X,
 } from "@phosphor-icons/react";
+import LandingGlass from "./LandingGlass.jsx";
 import "./landing-header.css";
 
 // Same behaviour as partiful.com's top bar: a floating pill that grows into a
@@ -59,24 +62,58 @@ const sections = [
 ];
 
 const labelOf = (item) => (Array.isArray(item) ? item[1] : item);
+const authLinks = {
+  "Join Orbit": loginPath({ signup: true }),
+  "Log in": loginPath(),
+};
+
+const eventDirectory = "/explore/MUJ";
+const communityDirectory = "/communities";
+const sectionLinks = {
+  Events: eventDirectory,
+  Explore: eventDirectory,
+  Communities: communityDirectory,
+};
+const itemLinks = {
+  ...authLinks,
+  "Campus events": eventDirectory,
+  "Student clubs": "/communities?scope=clubs",
+  Communities: communityDirectory,
+  "Find a community": `${communityDirectory}?scope=communities`,
+  "Start a community": "/create",
+  LocaliTea: "/tea",
+  "Terms of service": "/terms",
+  "Privacy policy": "/privacy",
+};
 
 function MenuItem({ item, icons }) {
   const Icon = icons ? item[0] : null;
+  const label = labelOf(item);
+  const destination = itemLinks[label];
+  const content = (
+    <>
+      {Icon && <Icon aria-hidden="true" weight="fill" size={24} />}
+      {label}
+    </>
+  );
+
   return (
     <li>
-      <button className="orbit-nav-item" type="button">
-        {Icon && <Icon aria-hidden="true" weight="fill" size={24} />}
-        {labelOf(item)}
-      </button>
+      {destination
+        ? <Link className="orbit-nav-item" to={destination}>{content}</Link>
+        : <button className="orbit-nav-item" type="button" disabled>{content}</button>}
     </li>
   );
 }
 
-export default function LandingHeader() {
+export default function LandingHeader({ heroImageRef }) {
   const [hidden, setHidden] = useState(false);
+  const [overHero, setOverHero] = useState(true); // glass while the bar floats over the opening photo
   const [active, setActive] = useState(null); // index of the open section (desktop)
   const [drawer, setDrawer] = useState(false); // phone menu
+  const headerRef = useRef(null);
   const navRef = useRef(null);
+  const rowRef = useRef(null);
   const closeTimer = useRef(0);
 
   const open = useCallback((index) => {
@@ -109,9 +146,22 @@ export default function LandingHeader() {
       lastScrollY = scrollY;
     }
 
+    function updateGlass() {
+      const heroBottom = heroImageRef.current.getBoundingClientRect().bottom;
+      const rowCenter = headerRef.current.offsetTop + rowRef.current.offsetHeight / 2;
+      setOverHero(heroBottom > rowCenter);
+    }
+
+    updateGlass();
     window.addEventListener("scroll", updateHeader, { passive: true });
-    return () => window.removeEventListener("scroll", updateHeader);
-  }, [closeAll]);
+    window.addEventListener("scroll", updateGlass, { passive: true });
+    window.addEventListener("resize", updateGlass);
+    return () => {
+      window.removeEventListener("scroll", updateHeader);
+      window.removeEventListener("scroll", updateGlass);
+      window.removeEventListener("resize", updateGlass);
+    };
+  }, [closeAll, heroImageRef]);
 
   // Escape or a press outside closes the menu.
   useEffect(() => {
@@ -129,39 +179,54 @@ export default function LandingHeader() {
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   return (
-    <header className="orbit-nav-header" data-hidden={hidden || undefined} inert={hidden ? "" : undefined}>
+    <header ref={headerRef} className="orbit-nav-header" data-hidden={hidden || undefined} inert={hidden ? "" : undefined}>
       <nav
         className="orbit-nav"
         aria-label="OrbitCollege"
         ref={navRef}
         data-open={active !== null || undefined}
         data-drawer={drawer || undefined}
+        data-glass={overHero || undefined}
         onPointerLeave={(event) => { if (event.pointerType === "mouse") closeSoon(); }}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") window.clearTimeout(closeTimer.current); }}
       >
-        <div className="orbit-nav-row">
+        <LandingGlass heroImageRef={heroImageRef} headerRef={headerRef} />
+        <div ref={rowRef} className="orbit-nav-row">
           <Orbit className="orbit-nav-mark" aria-label="OrbitCollege" role="img" strokeWidth={2.65} />
           <ul className="orbit-nav-labels">
-            {sections.map(({ label }, index) => (
-              <li key={label}>
-                <button
-                  className="orbit-nav-label"
-                  type="button"
-                  data-active={active === index || undefined}
-                  aria-expanded={active === index}
-                  aria-controls={`orbit-nav-panel-${index}`}
-                  onPointerEnter={(event) => { if (event.pointerType === "mouse") open(index); }}
-                  onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) open(index); }}
-                  onClick={() => setActive((current) => (current === index ? null : index))}
-                >
-                  {label}
-                </button>
-              </li>
-            ))}
+            {sections.map(({ label }, index) => {
+              const destination = sectionLinks[label];
+              const Label = destination ? Link : "button";
+              const panelId = `orbit-nav-panel-${index}`;
+              return (
+                <li key={label}>
+                  <Label
+                    className="orbit-nav-label"
+                    to={destination}
+                    type={destination ? undefined : "button"}
+                    data-active={active === index || undefined}
+                    aria-expanded={active === index}
+                    aria-controls={panelId}
+                    onPointerEnter={(event) => { if (event.pointerType === "mouse") open(index); }}
+                    onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) open(index); }}
+                    onKeyDown={(event) => {
+                      if (event.key !== "ArrowDown") return;
+                      const firstLink = document.getElementById(panelId)?.querySelector("a[href]");
+                      if (active !== index || !firstLink) return;
+                      event.preventDefault();
+                      firstLink.focus();
+                    }}
+                    onClick={destination ? undefined : () => setActive((current) => (current === index ? null : index))}
+                  >
+                    {label}
+                  </Label>
+                </li>
+              );
+            })}
           </ul>
           <div className="orbit-nav-actions">
-            <button className="orbit-landing-button" type="button">Join Orbit</button>
-            <button className="orbit-landing-button is-light" type="button">Log in</button>
+            <Link className="orbit-landing-button" to={authLinks["Join Orbit"]}>Join Orbit</Link>
+            <Link className="orbit-landing-button is-light" to={authLinks["Log in"]}>Log in</Link>
             <button
               className="orbit-nav-toggle"
               type="button"
@@ -210,10 +275,10 @@ export default function LandingHeader() {
         <div className="orbit-nav-drawer" id="orbit-nav-drawer" inert={drawer ? undefined : ""}>
           {sections.map(({ label, columns }) => (
             <section key={label}>
-              <h2>{label}</h2>
+              <h2>{sectionLinks[label] ? <Link to={sectionLinks[label]}>{label}</Link> : label}</h2>
               <ul>
                 {columns.flatMap((column) => column.items).map((item) => (
-                  <li key={labelOf(item)}><button className="orbit-nav-item" type="button">{labelOf(item)}</button></li>
+                  <MenuItem key={labelOf(item)} item={item} />
                 ))}
               </ul>
             </section>
