@@ -31,8 +31,25 @@ export function TopBar({
   notifOpen, setNotifOpen, onSearchClick, onLogoClick,
   user, email, notifCount = 0,
   themeMode = "system", onThemeChange, onOpenProfile, onOpenSettings, onSignIn,
+  overlay = false, showUtilities = !overlay, crumb,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Overlay mode (the explore page): the bar sits on the photo with white
+  // controls and scrolls away with the page, as the reference header does.
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    if (!overlay) { setLift(0); return undefined; }
+    const onScroll = (e) => {
+      const target = e.target;
+      const top = target && typeof target.scrollTop === "number" ? target.scrollTop : window.scrollY;
+      setLift(Math.max(0, Math.min(top, 140)));
+    };
+    // Scroll events do not bubble, so listen on the capture phase.
+    window.addEventListener("scroll", onScroll, true);
+    return () => window.removeEventListener("scroll", onScroll, true);
+  }, [overlay]);
+  const onPhoto = overlay;
   const ref = useClickOutside(notifOpen || menuOpen, () => { setNotifOpen(false); setMenuOpen(false); });
 
   useEffect(() => {
@@ -46,8 +63,15 @@ export function TopBar({
 
   return (
     <header
-      className="relative shrink-0 h-16 flex items-center gap-3 px-4 lg:px-6 bg-bg-raised"
-      style={{ paddingTop: "env(safe-area-inset-top)" }}
+      className={cx(
+        "flex items-center gap-3 px-4 lg:px-6",
+        overlay
+          ? cx(
+              "absolute inset-x-0 top-0 z-20 h-[60px] pt-2 pb-4 min-[721px]:h-[100px] min-[721px]:pt-0 min-[721px]:pb-6 lg:pl-[96px] lg:pr-6 bg-transparent"
+            )
+          : "relative shrink-0 h-16 bg-bg-raised"
+      )}
+      style={overlay ? { transform: `translateY(${-lift}px)` } : { paddingTop: "env(safe-area-inset-top)" }}
     >
       {/* The rail carries the wordmark on desktop. */}
       <button onClick={onLogoClick} className="flex lg:hidden items-center gap-2 shrink-0 h-11 pr-1 -ml-1 pl-1 rounded-xl" aria-label="Orbit home">
@@ -55,12 +79,31 @@ export function TopBar({
         <BetaTag />
       </button>
 
-      <div className="flex-1 min-w-0 max-w-[640px] lg:mx-2">
+      {overlay && crumb && (
+        <p className={cx(
+          "hidden sm:block shrink-0 text-[16px] font-semibold tracking-tight transition-colors",
+          onPhoto ? "text-white [text-shadow:0_1px_12px_rgba(0,0,0,.5)]" : "text-ink"
+        )}>
+          {crumb.map((part, i) => (
+            <span key={part}>{i > 0 && <span className="mx-1.5 opacity-70">/</span>}{part}</span>
+          ))}
+        </p>
+      )}
+
+      {/* The explore page has no search here, as on the reference. */}
+      {!overlay && (
+      <div className={cx(
+        "flex-1 min-w-0 lg:mx-2",
+        overlay ? "max-w-[340px] ml-auto" : "max-w-[640px]"
+      )}>
         <div className="relative">
           <Icon
             name="search"
             size={19}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none"
+            className={cx(
+              "absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none",
+              onPhoto ? "text-white/80" : "text-ink-3"
+            )}
           />
           <input
             readOnly
@@ -68,21 +111,31 @@ export function TopBar({
             onClick={onSearchClick}
             onKeyDown={(e) => { if (e.key !== "Tab") onSearchClick(); }}
             placeholder="Search people, communities, events…"
-            className="w-full h-11 pl-11 pr-4 rounded-full bg-bg-sunken text-ink placeholder:text-ink-3 text-[13.5px]
-              border border-transparent cursor-pointer transition-colors
-              hover:bg-bg-hover focus:outline-none focus:border-accent/40 focus:bg-bg-raised"
+            className={cx(
+              "w-full pl-11 pr-4 rounded-full text-[13.5px] cursor-pointer transition-colors focus:outline-none",
+              onPhoto
+                ? "h-10 bg-white/5 text-white placeholder:text-white/75 border-[.8px] border-white/40 hover:bg-white/10"
+                : "h-11 bg-bg-sunken text-ink placeholder:text-ink-3 border border-transparent hover:bg-bg-hover focus:border-accent/40 focus:bg-bg-raised"
+            )}
           />
         </div>
       </div>
+      )}
 
       <div ref={ref} className="flex items-center gap-3 shrink-0 ml-auto">
         <Weather />
 
+        {showUtilities && (
+        <>
         <button
           onClick={() => { setMenuOpen(false); setNotifOpen(!notifOpen); }}
           aria-label="Notifications"
-          className="relative grid place-items-center w-10 h-10 rounded-full text-ink-2
-            hover:bg-bg-sunken hover:text-ink transition-colors"
+          className={cx(
+            "relative grid place-items-center w-10 h-10 rounded-full transition-colors",
+            onPhoto
+              ? "text-white bg-white/5 border-[.8px] border-white/40 hover:bg-white/10"
+              : "text-ink-2 hover:bg-bg-sunken hover:text-ink"
+          )}
         >
           <Icon name="notifications" size={22} />
           {notifCount > 0 && (
@@ -190,6 +243,8 @@ export function TopBar({
               </div>
             )}
           </div>
+        )}
+        </>
         )}
       </div>
     </header>
