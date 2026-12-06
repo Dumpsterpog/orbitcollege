@@ -3,7 +3,7 @@ import { MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { cx } from "../ui/Primitives.jsx";
 import { HomeHero } from "./HomeHero.jsx";
 import { Row } from "./ExploreRows.jsx";
-import { useImageSrc } from "../ui/Img.jsx";
+import { CommunityCard } from "./CommunityCard.jsx";
 import { useStarredEvents } from "../../utils/starredEvents.js";
 import "./explore.css";
 
@@ -14,37 +14,6 @@ import "./explore.css";
 const GRACE = 6 * 3600e3; // an event stays "upcoming" for a few hours after it starts
 
 const TITLES = { upcoming: "saved events", trending: "trending at muj", attended: "attended" };
-
-const TILE_COLORS = [["#ab46dd", "#f31a7c"], ["#f31a7c", "#f8712b"], ["#f8712b", "#eaab26"], ["#5b6cff", "#ab46dd"], ["#14b8a6", "#5b6cff"]];
-
-function CommunityTile({ community }) {
-  const src = useImageSrc(community.avatarUrl || community.logo || null);
-  const name = community.name || "Community";
-  if (src) return <img src={src} alt="" loading="lazy" decoding="async" draggable={false} />;
-  const [from, to] = TILE_COLORS[[...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % TILE_COLORS.length];
-  return (
-    <span className="xp-community-initial" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
-      {name.trim().charAt(0).toUpperCase()}
-    </span>
-  );
-}
-
-function CommunityCard({ community, onOpen }) {
-  const members = community.members ?? community.memberCount;
-  const meta = [community.category, members != null ? `${Number(members).toLocaleString()} ${members === 1 ? "member" : "members"}` : null].filter(Boolean).join(" · ");
-  return (
-    <article className="xp-tall xp-community">
-      <button type="button" className="xp-tall-open xp-tall-content" onClick={() => onOpen?.(community)} aria-label={community.name}>
-        <span className="xp-tall-image"><CommunityTile community={community} /></span>
-        <span className="xp-event">
-          <span className="xp-title-line">{community.name}</span>
-          {meta && <span className="xp-where"><b>{meta}</b></span>}
-          {community.desc && <span className="xp-desc">{community.desc}</span>}
-        </span>
-      </button>
-    </article>
-  );
-}
 
 // A section with nothing in it yet: the same heading as when it is full, then
 // one dashed box that leads to where you can fill it.
