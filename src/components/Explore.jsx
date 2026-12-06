@@ -9,24 +9,6 @@ import { CommunityCard } from "./events/CommunityCard.jsx";
 import { HomeHero } from "./events/HomeHero.jsx";
 import { Row } from "./events/ExploreRows.jsx";
 
-const SAMPLE_CLUBS = [
-  ["orbit-coding-club", "Build Club", "Coding & Projects", "Make something together at campus build nights.", "tech-and-design"],
-  ["orbit-design-club", "Campus Design Studio", "Art & Design", "Bring a sketch, a poster, or an idea to workshop.", "creative-workshops"],
-  ["orbit-music-club", "MUJ Jam Room", "Music", "Find people to jam with and trade setlists.", "live-music"],
-  ["orbit-sports-club", "Weekend Sports Club", "Sports", "Pick-up games, friendly matches, and team practice.", "campus-sports"],
-].map(sampleCard);
-
-const SAMPLE_COMMUNITIES = [
-  ["orbit-game-group", "Game Night Crew", "Gaming", "Find a table for board games or a team for co-op.", "game-nights"],
-  ["orbit-study-group", "Library After Hours", "Study", "Study together, swap notes, and keep each other on track.", "student-life"],
-  ["orbit-fest-group", "Campus Fest Crew", "Networking & Social", "Find friends to go with and compare campus fest plans.", "campus-fests"],
-  ["orbit-workshop-group", "Creative After Class", "Workshop", "Try a small creative project with people across campus.", "student-clubs"],
-].map(sampleCard);
-
-function sampleCard([id, name, category, desc, image]) {
-  return { id, name, category, desc, avatarUrl: `/landing/culture/${image}.webp`, sample: true };
-}
-
 const SCOPES = [
   { key: "all", label: "All" },
   { key: "clubs", label: "Clubs" },
@@ -39,8 +21,8 @@ export function ExploreScreen({ scope, setScope, clubs, communities, onOpen, joi
   const [cat, setCat] = useState(null);
 
   const groups = useMemo(() => [
-    { key: "clubs", label: "student clubs", cards: clubs.length ? [...clubs].sort((a, b) => communityTrendScore(b) - communityTrendScore(a)) : SAMPLE_CLUBS },
-    { key: "communities", label: "campus communities", cards: communities.length ? [...communities].sort((a, b) => communityTrendScore(b) - communityTrendScore(a)) : SAMPLE_COMMUNITIES },
+    { key: "clubs", label: "student clubs", cards: [...clubs].sort((a, b) => communityTrendScore(b) - communityTrendScore(a)) },
+    { key: "communities", label: "campus communities", cards: [...communities].sort((a, b) => communityTrendScore(b) - communityTrendScore(a)) },
   ], [clubs, communities]);
   const scoped = scope === "all" ? groups : groups.filter((group) => group.key === scope);
   const topics = new Set(scoped.flatMap((group) => group.cards.map((community) => community.category)));

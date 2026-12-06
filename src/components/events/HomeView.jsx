@@ -35,23 +35,21 @@ export function HomeView({
   joinedCommunities = [], onOpenCommunity, onFindCommunities,
 }) {
   const [tab, setTab] = useState("upcoming");
-  const { starred } = useStarredEvents();
+  const { starredIds } = useStarredEvents();
 
   const lists = useMemo(() => {
     const now = Date.now();
     const sorted = [...events].sort((a, b) => (a.startsAt?.getTime() || 0) - (b.startsAt?.getTime() || 0));
     const mine = sorted.filter((e) => registeredEventIds.includes(e.id));
     const isPast = (e) => e.startsAt && e.startsAt.getTime() < now - GRACE;
-    // Starred events: the live event if it still exists, else the saved copy.
-    const starredEvents = starred
-      .filter((s) => !registeredEventIds.includes(s.id))
-      .map((s) => sorted.find((e) => e.id === s.id) || s);
+    // Starred events still in the database (a deleted event just drops out).
+    const starredEvents = sorted.filter((e) => starredIds.includes(e.id) && !registeredEventIds.includes(e.id));
     return {
       upcoming: [...mine, ...starredEvents].filter((e) => !isPast(e)),
       trending: sorted.filter((e) => !isPast(e)).slice(0, 12),
       attended: mine.filter(isPast).reverse(),
     };
-  }, [events, registeredEventIds, starred]);
+  }, [events, registeredEventIds, starredIds]);
 
   const upcomingCount = lists.upcoming.length;
   const subtitle = (
@@ -64,9 +62,6 @@ export function HomeView({
     { key: "attended", label: "Attended", count: lists.attended.length },
   ];
   const shown = lists[tab];
-
-  // Sample cards are not real events, so there is nothing to open.
-  const open = (event) => { if (!event.sample) onOpenEvent?.(event); };
 
   return (
     <>
@@ -97,7 +92,7 @@ export function HomeView({
           cards={shown}
           registeredEventIds={registeredEventIds}
           onRegister={onRegister}
-          onOpenEvent={open}
+          onOpenEvent={onOpenEvent}
           className="xp-home-row"
           arrowsFrom={3}
         />
