@@ -4,10 +4,26 @@
   --landing-paper: #f7f7f7;
   --landing-ink: #111;
   --landing-display: "Barlow Condensed", Impact, "Arial Narrow", sans-serif;
-  --orbit-closing-background: color-mix(in srgb, var(--landing-paper), #000 var(--orbit-closing-darkness));
+  --orbit-closing-background: color-mix(in srgb, var(--landing-paper), #000 var(--orbit-closing-darkness, 0%));
   background: var(--landing-paper);
   color: var(--landing-ink);
   font-family: Inter, Arial, sans-serif;
+}
+
+/* Darken the outgoing content and the footer paper by the same amount. */
+.orbit-landing > main {
+  position: relative;
+  isolation: isolate;
+}
+
+.orbit-landing > main::after {
+  content: "";
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  background: #000;
+  opacity: var(--orbit-closing-darkness, 0%);
+  pointer-events: none;
 }
 
 .orbit-landing h1,
