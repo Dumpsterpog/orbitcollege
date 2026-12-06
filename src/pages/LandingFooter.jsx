@@ -1,4 +1,4 @@
-import { Orbit } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "./landing-footer.css";
 
@@ -20,6 +20,17 @@ const footerGroups = [
 ];
 
 export default function LandingFooter() {
+  const wordmark = useRef(null);
+  const [wordmarkVisible, setWordmarkVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      setWordmarkVisible(entry.isIntersecting);
+    });
+    observer.observe(wordmark.current);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <footer className="orbit-closing">
       <h2 className="orbit-closing-intro">Campus comes together</h2>
@@ -37,25 +48,32 @@ export default function LandingFooter() {
         ))}
       </div>
       <div className="orbit-closing-bottom">
-        <div className="orbit-closing-signoff">
-          <h2>See you soon.</h2>
-          <div className="orbit-closing-actions">
-            <button type="button" disabled>Get the app</button>
-            <button type="button" disabled>Explore events</button>
-          </div>
+        <div className="orbit-closing-actions">
+          <button type="button" disabled>Get the app</button>
+          <button type="button" disabled>Explore events</button>
         </div>
-        <div className="orbit-closing-links">
+        <nav className="orbit-closing-links" aria-label="Footer">
           {footerGroups.map(([heading, ...items]) => (
-            <ul aria-label={heading} key={heading}>
-              {items.map((item) => (
-                <li key={item}>
-                  {legalLinks[item] ? <Link to={legalLinks[item]}>{item}</Link> : item}
-                </li>
-              ))}
-            </ul>
+            <section key={heading}>
+              <h3>{heading}</h3>
+              <ul aria-label={heading}>
+                {items.map((item) => (
+                  <li key={item}>
+                    {legalLinks[item] ? <Link to={legalLinks[item]}>{item}</Link> : item}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
+        </nav>
+        <div className="orbit-closing-wordmark" ref={wordmark} data-playing={wordmarkVisible || undefined}>
+          <p className="orbit-closing-lettering">
+            orbit
+            <span className="orbit-closing-wordmark-photo" data-photo="smoke" aria-hidden="true">orbit</span>
+            <span className="orbit-closing-wordmark-photo" data-photo="pink" aria-hidden="true">orbit</span>
+            <span className="orbit-closing-wordmark-photo" data-photo="blue" aria-hidden="true">orbit</span>
+          </p>
         </div>
-        <div className="orbit-closing-brand"><Orbit size={26} aria-hidden="true" />OrbitCollege</div>
       </div>
     </footer>
   );
