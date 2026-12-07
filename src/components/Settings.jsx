@@ -1,399 +1,304 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowSquareOut, Bell, Bug, CaretRight, Check, EnvelopeSimple, Flag, Info, Lightbulb, Palette, PencilSimple, Question,
+  SealCheck, ShieldCheck, SignIn, SignOut, Sparkle, UserCircle, UsersThree,
+} from "@phosphor-icons/react";
 import { CATEGORIES } from "../data/constants.js";
-import { Icon, Avatar, Button, Switch, cx } from "./ui/Primitives.jsx";
+import { Avatar, Icon, Switch, cx } from "./ui/Primitives.jsx";
 import { Screen } from "./ui/Layout.jsx";
+import { ClubMark } from "./orbit/ClubCard.jsx";
 
+// One scrolling page, with the list of sections beside it on wide screens:
+// the list follows the scroll, and picking one scrolls to it.
 
-const GROUPS = [
-  {
-    label: "You",
-    items: [
-      { key: "account", label: "Account", icon: "person", tint: "text-c-blue", desc: "Identity and sign-in" },
-      { key: "profile", label: "Profile", icon: "badge", tint: "text-c-violet", desc: "Name, bio and interests" },
-      { key: "communities", label: "Communities", icon: "groups", tint: "text-c-green", desc: "What you've joined" },
-    ],
-  },
-  {
-    label: "App",
-    items: [
-      { key: "appearance", label: "Appearance", icon: "palette", tint: "text-c-orange", desc: "Theme and colour" },
-      { key: "notifications", label: "Notifications", icon: "notifications", tint: "text-c-amber", desc: "What you're told about" },
-      { key: "privacy", label: "Privacy & safety", icon: "shield", tint: "text-c-teal", desc: "Visibility and reporting" },
-    ],
-  },
-  {
-    label: "Support",
-    items: [
-      { key: "help", label: "Help", icon: "help", tint: "text-c-pink", desc: "Get in touch with us" },
-      { key: "about", label: "About Orbit", icon: "info", tint: "text-c-blue", desc: "Version and legal" },
-    ],
-  },
+const SECTIONS = [
+  { id: "account", label: "Account", Icon: UserCircle },
+  { id: "appearance", label: "Appearance", Icon: Palette },
+  { id: "notifications", label: "Notifications", Icon: Bell },
+  { id: "interests", label: "Interests", Icon: Sparkle },
+  { id: "clubs", label: "Your clubs", Icon: UsersThree },
+  { id: "privacy", label: "Privacy and safety", Icon: ShieldCheck },
+  { id: "help", label: "Help", Icon: Question },
+  { id: "about", label: "About", Icon: Info },
 ];
 
-const BAR = {
-  "text-c-blue": "bg-c-blue", "text-c-violet": "bg-c-violet", "text-c-green": "bg-c-green",
-  "text-c-orange": "bg-c-orange", "text-c-amber": "bg-c-amber", "text-c-teal": "bg-c-teal",
-  "text-c-pink": "bg-c-pink", "text-c-red": "bg-c-red",
-};
+const MAIL = "team.orbit@gmail.com";
+const mail = (subject) => { window.location.href = `mailto:${MAIL}?subject=${encodeURIComponent(subject)}`; };
 
-function Card({ title, subtitle, children, className }) {
+function Section({ id, title, subtitle, children, action }) {
   return (
-    <section className={cx("card p-5", className)}>
-      {title && (
-        <div className="mb-4">
-          <h2 className="text-base font-bold text-ink">{title}</h2>
-          {subtitle && <p className="text-base text-ink-2 mt-1 leading-relaxed">{subtitle}</p>}
+    <section id={`set-${id}`} data-section={id} className="scroll-mt-24 rounded-[28px] bg-bg-raised p-5 shadow-[0_0_0_1px_rgb(var(--line))] sm:p-7">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="font-display text-[22px] font-bold tracking-[-0.02em] text-ink">{title}</h2>
+          {subtitle && <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-ink-2">{subtitle}</p>}
         </div>
-      )}
-      {children}
+        {action}
+      </div>
+      <div className="mt-5">{children}</div>
     </section>
   );
 }
 
-function Row({ icon, tint, title, body, children, onClick, last }) {
+function Row({ Icon: Glyph, title, body, children, onClick, last }) {
   const Tag = onClick ? "button" : "div";
   return (
-    <Tag
-      onClick={onClick}
-      className={cx(
-        "w-full flex items-center gap-3.5 py-3.5 text-left",
-        !last && "border-b border-line",
-        onClick && "hover:opacity-70 transition-opacity"
-      )}
-    >
-      {icon && (
-        <span className="grid place-items-center w-9 h-9 rounded-full bg-bg-sunken shrink-0">
-          <Icon name={icon} size={19} className={tint} />
+    <Tag type={onClick ? "button" : undefined} onClick={onClick}
+      className={cx("flex w-full items-center gap-4 py-3.5 text-left", !last && "border-b border-line",
+        onClick && "group/row -mx-3 rounded-2xl px-3 transition-colors hover:bg-bg-sunken")}
+      style={onClick ? { width: "calc(100% + 1.5rem)" } : undefined}>
+      {Glyph && (
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-bg-sunken text-ink group-hover/row:bg-bg-raised">
+          <Glyph size={20} weight="bold" />
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-semibold text-ink">{title}</span>
-        {body && <span className="block text-xs text-ink-2 mt-0.5 leading-normal">{body}</span>}
+        <span className="block text-[15px] font-semibold text-ink">{title}</span>
+        {body && <span className="mt-0.5 block text-[13px] leading-normal text-ink-2">{body}</span>}
       </span>
       {children}
     </Tag>
   );
 }
 
-function Unbuilt() {
+function Soon() {
+  return <span className="shrink-0 rounded-full bg-bg-sunken px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink-3">Soon</span>;
+}
+
+// A tiny drawing of Orbit in each theme, so the choice is seen, not read.
+function ThemePreview({ kind }) {
+  const pane = (dark) => (
+    <span className={cx("flex h-full flex-1 gap-1.5 p-2", dark ? "bg-[#0A0A0B]" : "bg-[#F5F4F0]")}>
+      <span className={cx("w-3 rounded-md", dark ? "bg-[#1E1E21]" : "bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06)]")} />
+      <span className="flex flex-1 flex-col gap-1.5">
+        <span className={cx("h-2 w-2/3 rounded", dark ? "bg-[#F4F3EF]" : "bg-[#111113]")} />
+        <span className="h-9 rounded-md bg-gradient-to-br from-[#F04E23] to-[#7A1E0B]" />
+        <span className="flex gap-1">
+          <span className={cx("h-6 flex-1 rounded", dark ? "bg-[#19191B]" : "bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06)]")} />
+          <span className={cx("h-6 flex-1 rounded", dark ? "bg-[#19191B]" : "bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06)]")} />
+        </span>
+      </span>
+    </span>
+  );
   return (
-    <span className="inline-flex items-center h-6 px-2 rounded-full bg-bg-sunken text-2xs font-bold text-ink-3 uppercase tracking-wide shrink-0">
-      Not built
+    <span className="flex h-28 w-full overflow-hidden rounded-2xl">
+      {kind === "system" ? <>{pane(false)}{pane(true)}</> : pane(kind === "dark")}
     </span>
   );
 }
 
-function ThemeSwatch({ value, current, onChange, label, icon, split }) {
-  const active = current === value;
-  return (
-    <button onClick={() => onChange(value)} aria-pressed={active} className="flex flex-col items-center gap-2.5 group">
-      <span
-        className={cx(
-          "relative grid place-items-center w-full h-24 rounded-lg overflow-hidden transition-all",
-          active ? "ring-2 ring-accent ring-offset-2 ring-offset-bg" : "ring-1 ring-line group-hover:ring-line-strong"
-        )}
-      >
-        {split ? (
-          <>
-            <span className="absolute inset-y-0 left-0 w-1/2 bg-white" />
-            <span className="absolute inset-y-0 right-0 w-1/2 bg-black" />
-          </>
-        ) : (
-          <span className={cx("absolute inset-0", value === "dark" ? "bg-black" : "bg-white")} />
-        )}
-        <Icon
-          name={icon}
-          size={28}
-          className={cx("relative z-10", split ? "text-c-violet" : value === "dark" ? "text-c-amber" : "text-c-orange")}
-        />
-      </span>
-      <span className={cx("text-base", active ? "font-bold text-ink" : "text-ink-2")}>{label}</span>
-    </button>
-  );
-}
-
 export function SettingsScreen({
-  user, theme, mode, onToggleTheme, onSetTheme, onLogout, onBack, onComingSoon,
-  notifPrefs = {}, onNotifChange, onEditProfile, appVersion = "0.1.0",
+  user, theme, mode, onSetTheme, onLogout, onEditProfile,
+  notifPrefs = {}, onNotifChange, appVersion = "0.1.0",
   joinedCommunities = [], onOpenCommunity, onGoToExplore,
 }) {
-  const [section, setSection] = useState("account");
+  const [active, setActive] = useState("account");
+  const root = useRef(null);
   const themeMode = mode || theme;
   const interests = user.interests || [];
+  const verified = user.verified;
+
+  // Which section is under the top of the page.
+  useEffect(() => {
+    const scroller = root.current?.closest(".orbit-screen");
+    const nodes = [...(root.current?.querySelectorAll("[data-section]") || [])];
+    if (!scroller || nodes.length === 0) return undefined;
+    const io = new IntersectionObserver((entries) => {
+      const seen = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (seen[0]) setActive(seen[0].target.dataset.section);
+    }, { root: scroller, rootMargin: "-15% 0px -70% 0px" });
+    nodes.forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, []);
+
+  const jump = (id) => {
+    setActive(id);
+    document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <Screen>
-      <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-16 py-8">
-        <h1 className="text-3xl font-bold text-ink mb-7">Settings</h1>
+      <div ref={root} className="mx-auto w-full max-w-[1180px] px-5 pb-20 pt-4 sm:px-8 lg:px-10 lg:pt-10">
+        <header className="reveal">
+          <h1 className="font-display text-[44px] font-bold leading-none tracking-[-0.04em] text-ink sm:text-[56px]">Settings</h1>
+          <p className="mt-2 text-[15px] text-ink-2">Your account, how Orbit looks, and what it tells you about.</p>
+        </header>
 
-        <div className="flex flex-col lg:flex-row gap-6 lg:gap-10 items-start">
-          {/* Rail */}
-          <nav className="w-full lg:w-[300px] shrink-0 lg:sticky lg:top-8">
-            <div className="card p-2 space-y-1">
-              {GROUPS.map((g, gi) => (
-                <div key={g.label}>
-                  <p className={cx(
-                    "px-3 pb-1.5 text-2xs font-bold text-ink-3 uppercase tracking-[0.08em]",
-                    gi === 0 ? "pt-2" : "pt-4"
-                  )}>
-                    {g.label}
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
+          <nav className="no-scrollbar -mx-5 flex gap-1 overflow-x-auto px-5 lg:sticky lg:top-10 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0" aria-label="Settings sections">
+            {SECTIONS.map(({ id, label, Icon: Glyph }) => (
+              <button key={id} type="button" onClick={() => jump(id)} aria-current={active === id ? "true" : undefined}
+                className={cx("flex h-11 shrink-0 items-center gap-3 rounded-2xl px-3.5 text-left text-[14px] font-semibold transition-[background-color,color] duration-200",
+                  active === id ? "bg-solid text-solid-ink" : "text-ink-2 hover:bg-bg-sunken hover:text-ink")}>
+                <Glyph size={18} weight={active === id ? "fill" : "regular"} />
+                {label}
+              </button>
+            ))}
+            <button type="button" onClick={onLogout}
+              className="mt-2 hidden h-11 items-center gap-3 rounded-2xl px-3.5 text-left text-[14px] font-semibold text-danger hover:bg-danger-wash lg:flex">
+              {verified ? <SignOut size={18} /> : <SignIn size={18} />}
+              {verified ? "Sign out" : "Sign in"}
+            </button>
+          </nav>
+
+          <div className="flex min-w-0 flex-col gap-5">
+            <Section id="account" title="Account">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                <Avatar name={user.name || "Guest"} src={user.avatarUrl} size={76} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 font-display text-[26px] font-bold leading-tight text-ink">
+                    <span className="truncate">{user.name || "Guest"}</span>
+                    {verified && <SealCheck size={22} weight="fill" className="shrink-0 text-accent" aria-label="Signed in" />}
                   </p>
-                  {g.items.map((s) => {
-                    const on = section === s.key;
+                  <p className="truncate text-[14px] text-ink-2">{verified ? user.email : "You're browsing as a guest"}</p>
+                </div>
+                {verified ? (
+                  <button type="button" onClick={onEditProfile}
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-solid px-5 text-[14px] font-bold text-solid-ink hover:bg-solid-press">
+                    <PencilSimple size={16} weight="bold" />Edit profile
+                  </button>
+                ) : (
+                  <button type="button" onClick={onLogout}
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-solid px-5 text-[14px] font-bold text-solid-ink hover:bg-solid-press">
+                    <SignIn size={16} weight="bold" />Sign in with Google
+                  </button>
+                )}
+              </div>
+              {verified && (
+                <div className="mt-6 border-t border-line">
+                  <Row Icon={ShieldCheck} title="Signed in with Google" body="There is no separate Orbit password to remember or lose." last>
+                    <Check size={18} weight="bold" className="text-c-green" />
+                  </Row>
+                </div>
+              )}
+            </Section>
+
+            <Section id="appearance" title="Appearance"
+              subtitle={themeMode === "system" ? `Following your device, which is ${theme} right now.` : "Pick System to follow your device's setting."}>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Theme">
+                {[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([key, label]) => {
+                  const on = themeMode === key;
+                  return (
+                    <button key={key} type="button" role="radio" aria-checked={on} onClick={() => onSetTheme(key)}
+                      className={cx("rounded-[22px] p-2 text-left transition-[box-shadow,transform] duration-200 active:scale-[0.98]",
+                        on ? "shadow-[0_0_0_2px_rgb(var(--ink))]" : "shadow-[0_0_0_1px_rgb(var(--line))] hover:shadow-[0_0_0_1px_rgb(var(--line-strong))]")}>
+                      <ThemePreview kind={key} />
+                      <span className="flex items-center justify-between px-2 pb-1 pt-3">
+                        <span className="text-[14.5px] font-semibold text-ink">{label}</span>
+                        <span className={cx("grid h-5 w-5 place-items-center rounded-full", on ? "bg-solid text-solid-ink" : "shadow-[0_0_0_1.5px_rgb(var(--line-strong))]")}>
+                          {on && <Check size={12} weight="bold" />}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+
+            <Section id="notifications" title="Notifications"
+              subtitle="Delivery isn't built yet. These switches save for this session so you can tell us what you'd want.">
+              <Row Icon={Bell} title="Event reminders" body="A nudge before events you have a pass for.">
+                <Switch label="Event reminders" checked={notifPrefs.events} onChange={(v) => onNotifChange("events", v)} />
+              </Row>
+              <Row Icon={UsersThree} title="Club posts" body="New posts in clubs you have joined.">
+                <Switch label="Club posts" checked={notifPrefs.posts} onChange={(v) => onNotifChange("posts", v)} />
+              </Row>
+              <Row Icon={EnvelopeSimple} title="Replies" body="When someone replies to you." last>
+                <Switch label="Replies" checked={notifPrefs.replies} onChange={(v) => onNotifChange("replies", v)} />
+              </Row>
+            </Section>
+
+            <Section id="interests" title="Interests" subtitle="Clubs and events like these are shown to you first."
+              action={verified && (
+                <button type="button" onClick={onEditProfile} className="h-10 shrink-0 rounded-full px-4 text-[13px] font-semibold text-ink-2 hover:bg-bg-sunken hover:text-ink">Edit</button>
+              )}>
+              {interests.length === 0 ? (
+                <p className="rounded-2xl bg-bg-sunken px-4 py-5 text-[14px] text-ink-2">None picked yet, so everything is shown in the same order.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {interests.map((name) => {
+                    const cat = CATEGORIES.find((x) => x.name === name);
                     return (
-                      <button
-                        key={s.key}
-                        onClick={() => setSection(s.key)}
-                        aria-current={on ? "page" : undefined}
-                        className={cx(
-                          "relative w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors",
-                          on ? "bg-black/[0.05] dark:bg-white/[0.08]" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                        )}
-                      >
-                        <span
-                          className={cx(
-                            "absolute left-0 top-1/2 -translate-y-1/2 w-1 rounded-r-full transition-all duration-200",
-                            on ? cx("h-6 opacity-100", BAR[s.tint]) : "h-0 opacity-0"
-                          )}
-                        />
-                        <span className="grid place-items-center w-9 h-9 rounded-full bg-bg-sunken shrink-0">
-                          <Icon name={s.icon} size={19} className={s.tint} />
-                        </span>
-                        <span className="min-w-0 flex-1 leading-tight">
-                          <span className={cx("block text-base truncate", on ? "font-bold text-ink" : "font-semibold text-ink")}>
-                            {s.label}
-                          </span>
-                          <span className="block text-xs text-ink-2 truncate mt-0.5">{s.desc}</span>
-                        </span>
-                        {on && <Icon name="chevron_right" size={18} className="text-ink-3 shrink-0" />}
-                      </button>
+                      <span key={name} className="inline-flex h-10 items-center gap-2 rounded-full bg-bg-sunken px-4 text-[13.5px] font-semibold text-ink">
+                        <Icon name={cat?.msr || "interests"} size={15} className="text-ink-2" />{name}
+                      </span>
                     );
                   })}
                 </div>
-              ))}
+              )}
+            </Section>
 
-              <div className="pt-3 pb-1 px-1">
-                <Button variant="outline" size="md" icon="logout" iconTint="text-c-red" onClick={onLogout} className="w-full">
-                  Sign out
-                </Button>
-              </div>
-            </div>
-          </nav>
-
-          {/* Panel */}
-          <div className="flex-1 min-w-0 w-full max-w-3xl space-y-4">
-
-            {section === "account" && (
-              <>
-                <Card>
-                  <div className="flex items-center gap-4">
-                    <Avatar name={user.name} size={64} ring={user.verified} />
-                    <div className="min-w-0 flex-1 leading-tight">
-                      <p className="text-lg font-bold text-ink truncate">{user.name}</p>
-                      <p className="text-base text-ink-2 truncate">{user.email || "Browsing as a guest"}</p>
-                    </div>
-                    <Button tone="blue" size="md" icon="edit" onClick={onEditProfile} className="shrink-0">
-                      Edit
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card title="Sign-in">
-                  <Row icon="lock" tint="text-c-green" title="Method" body="Orbit uses Google sign-in, so there is no separate password." last>
-                    <span className="inline-flex items-center gap-1.5 text-base font-semibold text-ink-2 shrink-0">
-                      <Icon name="verified_user" size={17} className="text-c-blue" />Google
-                    </span>
-                  </Row>
-                </Card>
-
-                <Card title="Session" subtitle="Ends this session on this device. Your account and posts are untouched.">
-                  <Button variant="outline" size="md" icon="logout" iconTint="text-c-red" onClick={onLogout}>
-                    Sign out
-                  </Button>
-                </Card>
-              </>
-            )}
-
-            {section === "profile" && (
-              <>
-                <Card title="Public details" subtitle="What other students see on your profile.">
-                  <Row icon="badge" tint="text-c-violet" title="Display name" body={user.name}>
-                    <Button tone="blue" size="sm" onClick={onEditProfile} className="shrink-0">Change</Button>
-                  </Row>
-                  <Row icon="notes" tint="text-c-blue" title="Bio" body={user.bio || "Nothing written yet."} last>
-                    <Button tone="blue" size="sm" onClick={onEditProfile} className="shrink-0">Edit</Button>
-                  </Row>
-                </Card>
-
-                <Card title="Interests" subtitle="These decide which communities are suggested to you first.">
-                  {interests.length === 0 ? (
-                    <p className="text-base text-ink-2">None picked. Everything shows up unranked.</p>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {interests.map((name) => {
-                        const cat = CATEGORIES.find((x) => x.name === name);
-                        return (
-                          <span key={name} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-bg-sunken text-xs font-semibold text-ink">
-                            <Icon name={cat?.msr || "interests"} size={14} className={cat?.tint} />{name}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                </Card>
-              </>
-            )}
-
-            {section === "communities" && (
-              <Card
-                title={`You're in ${joinedCommunities.length} ${joinedCommunities.length === 1 ? "community" : "communities"}`}
-                subtitle="Leaving one is done from its own page."
-              >
-                {joinedCommunities.length === 0 ? (
-                  <div className="text-center py-6">
-                    <p className="text-base text-ink-2 mb-4">Nothing joined yet.</p>
-                    <Button tone="blue" size="md" icon="explore" onClick={onGoToExplore}>Find communities</Button>
-                  </div>
-                ) : (
-                  <>
-                    {joinedCommunities.slice(0, 8).map((c, i, arr) => {
-                      const cat = CATEGORIES.find((x) => x.name === c.category);
-                      return (
-                        <Row
-                          key={c.id}
-                          icon={cat?.msr || "groups"}
-                          tint={cat?.tint}
-                          title={c.name.split(" — ")[0]}
-                          body={`${c.members} members · ${c.category}`}
-                          onClick={() => onOpenCommunity?.(c)}
-                          last={i === arr.length - 1}
-                        >
-                          <Icon name="chevron_right" size={20} className="text-ink-3 shrink-0" />
-                        </Row>
-                      );
-                    })}
-                    <div className="pt-4">
-                      <Button tone="blue" size="md" icon="explore" onClick={onGoToExplore}>Browse all</Button>
-                    </div>
-                  </>
-                )}
-              </Card>
-            )}
-
-            {section === "appearance" && (
-              <Card title="Theme" subtitle="System follows your device and keeps following it. No reload needed.">
-                <div className="grid grid-cols-3 gap-4">
-                  <ThemeSwatch value="light" current={themeMode} onChange={onSetTheme} label="Light" icon="light_mode" />
-                  <ThemeSwatch value="dark" current={themeMode} onChange={onSetTheme} label="Dark" icon="dark_mode" />
-                  <ThemeSwatch value="system" current={themeMode} onChange={onSetTheme} label="System" icon="brightness_auto" split />
+            <Section id="clubs" title="Your clubs"
+              subtitle={joinedCommunities.length ? `You're in ${joinedCommunities.length}. Leave one from its own page.` : "You haven't joined any yet."}>
+              {joinedCommunities.length === 0 ? (
+                <button type="button" onClick={onGoToExplore}
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-solid px-5 text-[14px] font-bold text-solid-ink hover:bg-solid-press">
+                  <UsersThree size={17} weight="bold" />Find clubs
+                </button>
+              ) : (
+                <div className="grid gap-1 sm:grid-cols-2">
+                  {joinedCommunities.map((c) => (
+                    <button key={c.id} type="button" onClick={() => onOpenCommunity?.(c)}
+                      className="flex items-center gap-3 rounded-2xl p-2.5 text-left transition-colors hover:bg-bg-sunken">
+                      <ClubMark club={c} size={42} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14.5px] font-semibold text-ink">{(c.name || "").split(" — ")[0]}</span>
+                        <span className="block truncate text-[12.5px] text-ink-2">{c.members} members · {c.category}</span>
+                      </span>
+                      <CaretRight size={16} className="text-ink-3" />
+                    </button>
+                  ))}
                 </div>
-                {themeMode === "system" && (
-                  <p className="text-base text-ink-2 mt-4">
-                    Currently showing <span className="font-bold text-ink">{theme}</span>.
-                  </p>
-                )}
-              </Card>
-            )}
+              )}
+            </Section>
 
-            {section === "notifications" && (
-              <Card
-                title="What you would be told about"
-                subtitle="Delivery is not built yet. These switches work, but nothing is sent, and the choices last only for this session."
-              >
-                <Row icon="event" tint="text-c-orange" title="Event reminders" body="Before events you have registered for.">
-                  <Switch label="Event reminders" checked={notifPrefs.events} onChange={(v) => onNotifChange("events", v)} />
-                </Row>
-                <Row icon="forum" tint="text-c-blue" title="Community posts" body="New posts in communities you have joined.">
-                  <Switch label="Community posts" checked={notifPrefs.posts} onChange={(v) => onNotifChange("posts", v)} />
-                </Row>
-                <Row icon="reply" tint="text-c-violet" title="Replies" body="When someone replies to you." last>
-                  <Switch label="Replies" checked={notifPrefs.replies} onChange={(v) => onNotifChange("replies", v)} />
-                </Row>
-              </Card>
-            )}
+            <Section id="privacy" title="Privacy and safety">
+              <Row Icon={Flag} title="Report a problem" body="Tell us about content or behaviour on Orbit." onClick={() => mail("Orbit report")}>
+                <ArrowSquareOut size={17} className="text-ink-3" />
+              </Row>
+              <Row Icon={UserCircle} title="Who can see your profile" body="Choose whether other students can find you."><Soon /></Row>
+              <Row Icon={ShieldCheck} title="Blocked accounts" body="People you have blocked."><Soon /></Row>
+              <Row Icon={EnvelopeSimple} title="Download your data" body="A copy of everything on your account." last><Soon /></Row>
+            </Section>
 
-            {section === "privacy" && (
-              <>
-                <Card title="Not built yet" subtitle="Listed so you know where they will live, not to imply they work.">
-                  <Row icon="visibility" tint="text-c-teal" title="Account visibility" body="Let other students find your profile."><Unbuilt /></Row>
-                  <Row icon="block" tint="text-c-red" title="Blocked accounts" body="Manage people you have blocked."><Unbuilt /></Row>
-                  <Row icon="download" tint="text-c-amber" title="Download your data" body="Request an archive of your account." last><Unbuilt /></Row>
-                </Card>
+            <Section id="help" title="Help" subtitle={`Orbit is built by students at MUJ. Mail goes to the people who wrote it: ${MAIL}`}>
+              <Row Icon={EnvelopeSimple} title="Email support" body={MAIL} onClick={() => mail("Orbit support")}>
+                <ArrowSquareOut size={17} className="text-ink-3" />
+              </Row>
+              <Row Icon={Bug} title="Report a bug" body="What broke, and what you were doing." onClick={() => mail("Orbit bug report")}>
+                <ArrowSquareOut size={17} className="text-ink-3" />
+              </Row>
+              <Row Icon={Lightbulb} title="Suggest a feature" body="Tell us what Orbit is missing." onClick={() => mail("Orbit feature idea")} last>
+                <ArrowSquareOut size={17} className="text-ink-3" />
+              </Row>
+            </Section>
 
-                <Card title="Working now">
-                  <Row
-                    icon="flag"
-                    tint="text-c-pink"
-                    title="Report a problem"
-                    body="Tell us about content or behaviour on Orbit."
-                    onClick={() => { window.location.href = "mailto:team.orbit@gmail.com?subject=Orbit%20report"; }}
-                    last
-                  >
-                    <Icon name="chevron_right" size={20} className="text-ink-3 shrink-0" />
-                  </Row>
-                </Card>
-              </>
-            )}
-
-            {section === "help" && (
-              <Card title="Get in touch" subtitle="Orbit is built by students at MUJ. Mail lands with the people who wrote it.">
-                <Row
-                  icon="mail"
-                  tint="text-c-pink"
-                  title="Email support"
-                  body="team.orbit@gmail.com"
-                  onClick={() => { window.location.href = "mailto:team.orbit@gmail.com?subject=Orbit%20support"; }}
-                >
-                  <Icon name="open_in_new" size={18} className="text-ink-3 shrink-0" />
+            <Section id="about" title="About">
+              <div className="flex items-center gap-4 rounded-2xl bg-[#111113] p-4 text-white">
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#1d1d20]">
+                  <img src="/orbitcollege.png" alt="" className="h-10 w-10 object-contain" />
+                </span>
+                <div>
+                  <p className="font-display text-[22px] font-bold leading-tight">orbit<span className="text-[#FF6840]">.</span></p>
+                  <p className="text-[13px] text-white/65">For Manipal University Jaipur · <span className="font-mono">v{appVersion}</span></p>
+                </div>
+              </div>
+              <div className="mt-3">
+                <Row Icon={Info} title="Terms of Service" onClick={() => { window.location.href = "/terms"; }}>
+                  <CaretRight size={16} className="text-ink-3" />
                 </Row>
-                <Row
-                  icon="bug_report"
-                  tint="text-c-red"
-                  title="Report a bug"
-                  body="Tell us what broke and what you were doing."
-                  onClick={() => { window.location.href = "mailto:team.orbit@gmail.com?subject=Orbit%20bug%20report"; }}
-                >
-                  <Icon name="open_in_new" size={18} className="text-ink-3 shrink-0" />
+                <Row Icon={ShieldCheck} title="Privacy Policy" onClick={() => { window.location.href = "/privacy"; }} last>
+                  <CaretRight size={16} className="text-ink-3" />
                 </Row>
-                <Row
-                  icon="lightbulb"
-                  tint="text-c-amber"
-                  title="Suggest a feature"
-                  body="Tell us what Orbit is missing."
-                  onClick={() => { window.location.href = "mailto:team.orbit@gmail.com?subject=Orbit%20feature%20idea"; }}
-                  last
-                >
-                  <Icon name="open_in_new" size={18} className="text-ink-3 shrink-0" />
-                </Row>
-              </Card>
-            )}
+              </div>
+            </Section>
 
-            {section === "about" && (
-              <>
-                <Card>
-                  <div className="flex items-center gap-4">
-                    <span className="grid place-items-center w-14 h-14 rounded-lg shrink-0 bg-gradient-to-br from-c-violet via-c-pink to-c-orange">
-                      <img src="/orbitcollege.png" alt="" width={22} height={22} className="object-contain" style={{ width: 22, height: 22 }} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-lg font-bold text-ink">Orbit</p>
-                      <p className="text-base text-ink-2">
-                        Built for Manipal University Jaipur · <span className="font-mono">v{appVersion}</span>
-                      </p>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card title="Legal">
-                  <Row icon="description" tint="text-c-violet" title="Terms of Service" onClick={() => { window.location.href = "/terms"; }}>
-                    <Icon name="open_in_new" size={18} className="text-ink-3 shrink-0" />
-                  </Row>
-                  <Row icon="shield" tint="text-c-green" title="Privacy Policy" onClick={() => { window.location.href = "/privacy"; }} last>
-                    <Icon name="open_in_new" size={18} className="text-ink-3 shrink-0" />
-                  </Row>
-                </Card>
-              </>
-            )}
+            <button type="button" onClick={onLogout}
+              className={cx("flex h-14 items-center justify-center gap-2 rounded-full text-[15px] font-bold transition-colors lg:hidden",
+                verified ? "bg-danger-wash text-danger" : "bg-solid text-solid-ink")}>
+              {verified ? <SignOut size={18} weight="bold" /> : <SignIn size={18} weight="bold" />}
+              {verified ? "Sign out" : "Sign in with Google"}
+            </button>
           </div>
         </div>
       </div>

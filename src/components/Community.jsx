@@ -228,17 +228,7 @@ function mapMessageRow(row) {
 
 // Banner wash per category, written as whole class strings so Tailwind's
 // scanner keeps them.
-const BANNER = {
-  "text-c-blue":   "from-c-blue/70 to-c-violet/60",
-  "text-c-violet": "from-c-violet/70 to-c-pink/55",
-  "text-c-pink":   "from-c-pink/70 to-c-orange/55",
-  "text-c-orange": "from-c-orange/70 to-c-amber/55",
-  "text-c-amber":  "from-c-amber/70 to-c-orange/55",
-  "text-c-green":  "from-c-green/70 to-c-teal/55",
-  "text-c-teal":   "from-c-teal/70 to-c-blue/55",
-  "text-c-red":    "from-c-red/70 to-c-pink/55",
-  default:         "from-c-blue/70 to-c-violet/60",
-};
+const BANNER = { default: "from-[#141416] via-[#1d1310] to-[#5a1d0b]" };
 
 // A community name may carry a subtitle after an em dash; the head is the name.
 const nameHead = (name = "") => name.split(" \u2014 ")[0];
@@ -547,7 +537,7 @@ export function CommunityDetail({ c, joined, onJoinToggle, onClose, onReport, ve
         <div className={cx(
           "relative overflow-hidden bg-gradient-to-br",
           event ? "h-40 sm:h-60" : "h-32 sm:h-40",
-          BANNER[cat.tint] || BANNER.default
+          BANNER.default
         )}>
           {event ? (
             <>

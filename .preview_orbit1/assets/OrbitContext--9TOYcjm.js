@@ -1,0 +1,1 @@
+import{j as s,r}from"./index-CsZilEE0.js";const e=r.createContext(null);function u({value:t,children:o}){return s.jsx(e.Provider,{value:t,children:o})}function i(){const t=r.useContext(e);if(!t)throw new Error("useOrbit must be used inside the app layout route.");return t}export{u as O,i as u};

@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { useOrbit } from "../context/OrbitContext.jsx";
-import { ExploreScreen } from "../components/Explore.jsx";
+import { ClubsDirectory } from "../components/explore/ClubsDirectory.jsx";
 
 export default function ExplorePage() {
   const o = useOrbit();
@@ -17,18 +17,18 @@ export default function ExplorePage() {
   }
 
   return (
-    <ExploreScreen
+    <ClubsDirectory
       scope={scope}
       setScope={selectScope}
       clubs={o.clubs}
       communities={o.communities}
       onOpen={o.setSelectedCommunity}
       joinedIds={o.joinedIds}
-      onJoinToggle={(id) => {
-        if (!o.user.verified) { o.handleBlocked(); return; }
-        o.handleJoinToggle(id);
+      showingSamples={o.showingSamples}
+      onJoin={(c) => {
+        if (!c.demo && !o.user.verified) { o.handleBlocked(); return; }
+        o.handleJoinToggle(c.id);
       }}
-      onCreate={o.openCreate}
     />
   );
 }

@@ -1,0 +1,1 @@
+const a=[{key:"single",label:"Single pass",people:1,amount:51,was:189,blurb:"One person."},{key:"stag",label:"Stag pass",people:4,amount:170,was:700,blurb:"Four people on one pass."}],o=e=>`₹${Number(e||0).toLocaleString("en-IN")}`,n=e=>a.find(s=>s.key===e)||a[0];a.reduce((e,s)=>s.amount<e.amount?s:e);a.some(e=>e.was>e.amount);export{a as P,n as p,o as r};

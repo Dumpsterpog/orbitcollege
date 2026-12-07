@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { Navigate, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { Onboarding } from "../components/Onboarding.jsx";
-import { FONT_IMPORT } from "../data/constants.js";
 import { loginDestination, loginPath } from "../utils/loginRoute.js";
 
 export default function LoginPage() {
@@ -17,8 +16,7 @@ export default function LoginPage() {
   if (authUser && !signingIn.current) return <Navigate to={destination} replace />;
 
   return (
-    <div className="orbit-auth-page">
-      <style>{FONT_IMPORT}</style>
+    <div>
       <Onboarding
         key={signup ? "signup" : "signin"}
         signup={signup}

@@ -375,7 +375,7 @@ export function LocaliTeaScreen({
               <IconButton icon="arrow_back" label="Back" size={20} onClick={onClose} className="-ml-1.5" />
               <div className="min-w-0 flex-1">
                 <h1 className="text-2xl sm:text-3xl font-bold text-ink leading-tight">
-                  Locali-<span className="bg-clip-text text-transparent bg-gradient-to-r from-c-amber to-c-pink">Tea</span>
+                  Locali-<span className="text-accent">Tea</span>
                 </h1>
                 <p className="text-sm text-ink-2 mt-0.5">Anonymous. Gone in 48 hours.</p>
               </div>

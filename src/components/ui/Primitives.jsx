@@ -31,7 +31,7 @@ const VARIANTS = {
 };
 
 const TONES = {
-  blue: "bg-c-blue text-bg hover:opacity-90",
+  blue: "bg-solid text-solid-ink hover:bg-solid-press",
   violet: "bg-c-violet text-bg hover:opacity-90",
   pink: "bg-c-pink text-bg hover:opacity-90",
   orange: "bg-c-orange text-bg hover:opacity-90",

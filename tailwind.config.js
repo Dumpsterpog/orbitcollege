@@ -70,7 +70,8 @@ export default {
       },
 
       fontFamily: {
-        sans: ["Inter", "-apple-system", "Segoe UI", "system-ui", "sans-serif"],
+        sans: ["Inter Variable", "Inter", "-apple-system", "Segoe UI", "system-ui", "sans-serif"],
+        display: ["Bricolage Grotesque Variable", "Bricolage Grotesque", "Inter Variable", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "ui-monospace", "monospace"],
       },
 
@@ -95,7 +96,8 @@ export default {
       },
 
       boxShadow: {
-        pop: "0 4px 24px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.04)",
+        pop: "0 12px 40px rgb(0 0 0 / 0.14), 0 0 0 1px rgb(0 0 0 / 0.05)",
+        poster: "0 18px 40px -12px rgb(0 0 0 / 0.35)",
         lift: "0 2px 12px rgb(0 0 0 / 0.08)",
       },
 
@@ -118,6 +120,34 @@ export default {
           from: { backgroundPosition: "-200% 0" },
           to: { backgroundPosition: "200% 0" },
         },
+        kenburns: {
+          from: { transform: "scale(1.04) translate3d(0,0,0)" },
+          to: { transform: "scale(1.14) translate3d(-1.5%,-1%,0)" },
+        },
+        marquee: {
+          from: { transform: "translateX(0)" },
+          to: { transform: "translateX(-50%)" },
+        },
+        "marquee-y": {
+          from: { transform: "translateY(0)" },
+          to: { transform: "translateY(-50%)" },
+        },
+        progress: {
+          from: { transform: "scaleX(0)" },
+          to: { transform: "scaleX(1)" },
+        },
+        "slide-up": {
+          from: { opacity: "0", transform: "translateY(24px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "fade-scale": {
+          from: { opacity: "0", transform: "scale(1.02)" },
+          to: { opacity: "1", transform: "scale(1)" },
+        },
+        blink: {
+          "0%, 100%": { opacity: "1" },
+          "50%": { opacity: "0.35" },
+        },
       },
       animation: {
         "fade-in": "fadeIn 0.2s ease-out both",
@@ -125,6 +155,12 @@ export default {
         pop: "pop 0.16s cubic-bezier(0.22, 1, 0.36, 1) both",
         heart: "heart 0.32s cubic-bezier(0.22, 1, 0.36, 1)",
         shimmer: "shimmer 1.6s ease-in-out infinite",
+        kenburns: "kenburns 14s cubic-bezier(0.22, 1, 0.36, 1) both",
+        marquee: "marquee 40s linear infinite",
+        "marquee-y": "marquee-y 38s linear infinite",
+        "slide-up": "slide-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "fade-scale": "fade-scale 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
+        blink: "blink 1.6s ease-in-out infinite",
       },
     },
   },

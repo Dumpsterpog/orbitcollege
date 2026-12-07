@@ -98,7 +98,7 @@ export function GuestBanner({ onVerify }) {
   if (dismissed) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-20 lg:bottom-6 z-[70] flex justify-center px-4 pointer-events-none">
+    <div className="fixed inset-x-0 bottom-[92px] lg:bottom-6 lg:pl-[84px] z-[70] flex justify-center px-4 pointer-events-none">
       <div
         className="pointer-events-auto flex items-center gap-3 pl-4 pr-2 py-2 rounded-full
           bg-solid text-solid-ink shadow-pop animate-rise max-w-[calc(100vw-2rem)]"

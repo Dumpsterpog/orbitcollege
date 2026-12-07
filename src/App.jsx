@@ -11,10 +11,10 @@ import { checkPostLimit, notePost, checkCommunityLimit, MAX_COMMUNITIES } from "
 import { checkText, checkFields, classifyPost } from "./lib/moderation.js";
 import { onAuthChange, completeRedirectSignIn, fetchProfile, signOut as fbSignOut } from "./lib/authService.js";
 import { auth } from "./lib/firebase.js";
-import { TopBar } from "./components/TopBar.jsx";
-import { BottomNav } from "./components/BottomNav.jsx";
+import { BottomNav, MobileTopBar } from "./components/BottomNav.jsx";
+import { DEMO_COMMUNITIES, DEMO_EVENTS } from "./data/demoData.js";
 import { Sidebar } from "./components/Sidebar.jsx";
-import { GuestBanner, Toast, ThemeNotice, Logo } from "./components/Common.jsx";
+import { GuestBanner, Toast, Logo } from "./components/Common.jsx";
 import { loginPath } from "./utils/loginRoute.js";
 import { ReportModal } from "./components/ReportModal.jsx";
 
@@ -39,7 +39,7 @@ export default function App() {
   const currentDestination = location.pathname + location.search + location.hash;
   const navigate = useNavigate();
   useViewportHeight(); // keyboard-float fix — see utils/useViewportHeight.js
-  const { theme, mode: themeMode, toggleTheme, setThemeMode, themeNotice, dismissThemeNotice } = useTheme(); // see utils/useTheme.js
+  const { theme, mode: themeMode, toggleTheme, setThemeMode } = useTheme(); // see utils/useTheme.js
   const [loadingSession, setLoadingSession] = useState(true);
   const [stage, setStage] = useState(SKIP_AUTH ? "app" : "onboarding");
   const [authUser, setAuthUser] = useState(null); // { id, email } from Firebase Auth, or null
@@ -48,8 +48,35 @@ export default function App() {
               : { name: "", verified: false, interests: [] });
 
   // Live data (Firestore) — core flow: auth, communities/clubs, join/leave, events.
-  const [dbCommunities, setDbCommunities] = useState([]);
-  const [events, setEvents] = useState([]);
+  const [liveCommunities, setDbCommunities] = useState([]);
+  const [liveEvents, setEvents] = useState([]);
+  // Sample events and clubs fill the app only while there are no real ones.
+  // `dataReady` waits for the first answer from the database (or gives up after
+  // a moment when it is unreachable) so the samples never flash before real data.
+  const [dataReady, setDataReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setDataReady(true), 1400);
+    return () => clearTimeout(t);
+  }, []);
+  // "?samples=on" in the address forces them on for a look, "?samples=off"
+  // turns that off again (kept in this browser).
+  const [forceSamples] = useState(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("samples");
+      if (q === "on") localStorage.setItem("orbit_samples", "on");
+      if (q === "off") localStorage.removeItem("orbit_samples");
+      return localStorage.getItem("orbit_samples") === "on";
+    } catch { return false; }
+  });
+  // Samples show while nothing real is coming up; real past events stay, so
+  // passes and history still find them.
+  const hasUpcoming = liveEvents.some((e) => !e.startsAt || e.startsAt.getTime() > Date.now() - 6 * 3600e3);
+  const showingSamples = forceSamples || (dataReady && !hasUpcoming);
+  const events = useMemo(() => (showingSamples ? [...liveEvents, ...DEMO_EVENTS] : liveEvents), [showingSamples, liveEvents]);
+  const dbCommunities = useMemo(
+    () => ((forceSamples || (dataReady && liveCommunities.length === 0)) ? [...liveCommunities, ...DEMO_COMMUNITIES] : liveCommunities),
+    [dataReady, liveCommunities, forceSamples]
+  );
   const [joinedIds, setJoinedIds] = useState([]);
   const [registeredEventIds, setRegisteredEventIds] = useState([]);
   const [feedPosts, setFeedPosts] = useState([]);
@@ -119,9 +146,10 @@ export default function App() {
   useEffect(() => db.watchCommunities(
     cached("communities", setDbCommunities, reviveDates(["createdAt"]))
   ), []);
-  useEffect(() => db.watchEvents(
-    cached("events", setEvents, reviveDates(["startsAt"]))
-  ), []);
+  useEffect(() => {
+    const write = cached("events", setEvents, reviveDates(["startsAt"]));
+    return db.watchEvents((rows) => { write(rows); setDataReady(true); });
+  }, []);
   const needsFeed = location.pathname.startsWith("/profile");
   useEffect(() => {
     if (!needsFeed) return;
@@ -214,6 +242,7 @@ export default function App() {
   const handleBlocked = () => showToast("Verify your account first. Head to Profile");
 
   const handleJoinToggle = async (id) => {
+    if (String(id).startsWith("demo-")) { showToast("That's a sample club. Real clubs appear here as they join Orbit"); return; }
     const isJoined = joinedIds.includes(id);
     const delta = isJoined ? -1 : 1;
     setJoinedIds((ids) => (isJoined ? ids.filter((x) => x !== id) : [...ids, id]));
@@ -650,14 +679,12 @@ export default function App() {
     return <Navigate to={loginPath({ signup: true, next: currentDestination })} replace />;
   }
 
-  const TAB_FOR_PATH = { home: "home", communities: "communities", events: "events", profile: "profile", settings: "settings" };
+  const TAB_FOR_PATH = { home: "home", communities: "communities", events: "events", profile: "profile", settings: "settings", search: "search", tea: "tea" };
   const parts = location.pathname.replace(/^\/+|\/+$/g, "").split("/");
   const seg = parts[0];
   // Explore is the events page for a specific campus.
   const onExplorePage = seg === "explore" && Boolean(parts[1]);
   // Home shares the explore page, so it gets the same floating chrome.
-  const onCommunitiesPage = seg === "communities";
-  const onHeroPage = onExplorePage || onCommunitiesPage || !seg || seg === "home";
   const activeTab = onExplorePage ? "events" : (TAB_FOR_PATH[seg] || "home");
 
   const SUBPAGE_SEGMENTS = ["c", "create", "search", "tea"];
@@ -665,7 +692,10 @@ export default function App() {
 
   const goToTab = (tab) => navigate(tab === "events" ? "/explore/MUJ" : `/${tab}`);
 
-  const setSelectedCommunity = (c) => { if (c?.id) navigate(`/c/${c.id}`); };
+  const setSelectedCommunity = (c) => {
+    if (c?.demo) { showToast("That's a sample club. Real clubs appear here as they join Orbit"); return; }
+    if (c?.id) navigate(`/c/${c.id}`);
+  };
 
   // Shared by both nav surfaces so mobile and desktop cannot drift apart.
   const openTea = () => { if (!user.verified) { handleBlocked(); return; } navigate("/tea"); };
@@ -689,7 +719,7 @@ export default function App() {
     teaPosts, myTeaVotes, myTeaReactions, myTeaPostIds, myTeaCommentIds, isTeaModerator,
     // preferences
     theme, themeMode, toggleTheme, setThemeMode, notifPrefs, setNotifPrefs,
-    exploreTab, setExploreTab,
+    exploreTab, setExploreTab, showingSamples, dataReady,
     // navigation
     goToTab, openTea, openSearch, openCreate, openComposer, setSelectedCommunity,
     goToInitialPage, showToast,
@@ -711,7 +741,6 @@ export default function App() {
           setActive={goToTab}
           onTeaClick={openTea}
           onSearchClick={openSearch}
-          onCreateClick={openCreate}
           verified={user.verified}
           user={user}
           onUnbuilt={showToast}
@@ -720,31 +749,16 @@ export default function App() {
           onSupport={() => showToast("Email team.orbit@gmail.com and we will answer")}
           onSignOut={goToInitialPage}
           badges={{ events: openEventCount }}
-          floating={onHeroPage}
           themeMode={themeMode}
           onThemeChange={setThemeMode}
           email={authUser?.email}
         />
 
-        <div className="relative flex-1 flex flex-col overflow-hidden lg:h-full min-w-0">
-          {!showingSubPage && (
-            <TopBar
-              notifOpen={notifOpen}
-              setNotifOpen={setNotifOpen}
-              onSearchClick={openSearch}
-              onLogoClick={() => goToTab("home")}
-              user={user}
-              email={authUser?.email}
-              themeMode={themeMode}
-              onThemeChange={setThemeMode}
-              onOpenProfile={() => goToTab("profile")}
-              onOpenSettings={() => goToTab("settings")}
-              onSignIn={goToInitialPage}
-              overlay={onHeroPage}
-              showUtilities={onCommunitiesPage || !onHeroPage}
-              crumb={[onCommunitiesPage ? "Communities" : onExplorePage ? "Explore" : "Home", "MUJ"]}
-            />
-          )}
+        <div
+          className="relative flex-1 flex flex-col overflow-hidden lg:h-full min-w-0"
+          data-bars={showingSubPage ? "off" : "on"}
+        >
+          {!showingSubPage && <MobileTopBar onHome={() => goToTab("home")} onSettings={() => goToTab("settings")} />}
 
           <div className="flex-1 overflow-hidden flex flex-col min-w-0">
             {/* The router decides what goes here. See main.jsx. */}
@@ -752,22 +766,14 @@ export default function App() {
           </div>
 
           {!showingSubPage && (
-            <BottomNav active={activeTab} setActive={goToTab} onCreateClick={openCreate} user={user} />
+            <BottomNav active={activeTab} setActive={goToTab} onSearchClick={openSearch} user={user} />
           )}
         </div>
 
         {reportTarget && (
           <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} onSubmit={handleReportSubmit} />
         )}
-        {!showingSubPage && !user.verified && !themeNotice && <GuestBanner onVerify={goToInitialPage} />}
-        {themeNotice && (
-          <ThemeNotice
-            theme={themeNotice}
-            onDismiss={dismissThemeNotice}
-            onOpenSettings={() => goToTab("settings")}
-            raised={false}
-          />
-        )}
+        {!showingSubPage && !user.verified && <GuestBanner onVerify={goToInitialPage} />}
         <Toast message={toastMsg} />
       </div>
     </OrbitProvider>

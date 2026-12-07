@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Icon, IconButton, cx } from "./Primitives.jsx";
 
 export function Screen({ children, className }) {
-  return <div className={cx("flex-1 min-h-0 overflow-y-auto bg-bg", className)}>{children}</div>;
+  return <div className={cx("orbit-screen flex-1 min-h-0 overflow-y-auto bg-bg", className)}>{children}</div>;
 }
 
 // Centred column. `feed` is the 470px reading measure; `wide` is the full

@@ -1,187 +1,180 @@
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { ArrowElbowDownLeft, MagnifyingGlass, SealCheck, X } from "@phosphor-icons/react";
 import { CATEGORIES } from "../data/constants.js";
 import { communityTrendScore } from "../utils/helpers.js";
-import { Icon, Avatar, Input, IconButton, cx } from "./ui/Primitives.jsx";
-import { Screen, Column, Empty } from "./ui/Layout.jsx";
+import { Icon, cx } from "./ui/Primitives.jsx";
+import { Screen } from "./ui/Layout.jsx";
+import { EventArt } from "./orbit/EventArt.jsx";
+import { ClubMark } from "./orbit/ClubCard.jsx";
+import { compact, isPast, sortByStart, whenLine } from "./orbit/format.js";
 
-// Category tint for the coverless marks, as whole class strings.
-const MARK = {
-  "text-c-blue": "bg-c-blue/10", "text-c-violet": "bg-c-violet/10",
-  "text-c-pink": "bg-c-pink/10", "text-c-orange": "bg-c-orange/10",
-  "text-c-amber": "bg-c-amber/10", "text-c-green": "bg-c-green/10",
-  "text-c-teal": "bg-c-teal/10", "text-c-red": "bg-c-red/10",
-};
-
-const compact = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`);
-
-export function SearchOverlay({ communities, onOpen, onClose }) {
+// Search across events and clubs at once. Arrow keys move through the
+// results, Enter opens one, Escape goes back.
+export function SearchOverlay({ communities = [], events = [], onOpen, onOpenEvent, onClose }) {
   const [q, setQ] = useState("");
   const [cursor, setCursor] = useState(0);
+  const query = q.trim().toLowerCase();
 
-  const results = useMemo(() => {
-    const query = q.trim().toLowerCase();
-    if (!query) return [];
-    return communities
-      .filter(
-        (c) =>
-          c.name.toLowerCase().includes(query) ||
-          c.category.toLowerCase().includes(query) ||
-          (c.desc || "").toLowerCase().includes(query)
-      )
-      .slice(0, 30);
-  }, [q, communities]);
+  const upcoming = useMemo(() => sortByStart(events).filter((e) => !isPast(e)), [events]);
+  const hits = useMemo(() => {
+    if (!query) return { events: [], clubs: [] };
+    const has = (...xs) => xs.some((x) => x && String(x).toLowerCase().includes(query));
+    return {
+      events: upcoming.filter((e) => has(e.title, e.category, e.where, e.host, e.desc)).slice(0, 8),
+      clubs: communities.filter((c) => has(c.name, c.category, c.desc)).slice(0, 10),
+    };
+  }, [query, upcoming, communities]);
+  const flat = [...hits.events.map((e) => ({ kind: "event", item: e })), ...hits.clubs.map((c) => ({ kind: "club", item: c }))];
 
-  const trending = useMemo(
-    () => [...communities].sort((a, b) => communityTrendScore(b) - communityTrendScore(a)).slice(0, 9),
-    [communities]
-  );
+  const popular = useMemo(() => [...communities].sort((a, b) => communityTrendScore(b) - communityTrendScore(a)).slice(0, 6), [communities]);
+  const topics = CATEGORIES.filter((c) => communities.some((x) => x.category === c.name) || events.some((x) => x.category === c.name));
 
-  const choose = (c) => { onOpen(c); onClose(); };
+  const open = (row) => {
+    if (!row) return;
+    if (row.kind === "event") onOpenEvent?.(row.item);
+    else { onOpen?.(row.item); }
+  };
 
   const onKeyDown = (e) => {
     if (e.key === "Escape") return onClose();
-    if (!results.length) return;
-    if (e.key === "ArrowDown") { e.preventDefault(); setCursor((i) => (i + 1) % results.length); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setCursor((i) => (i - 1 + results.length) % results.length); }
-    else if (e.key === "Enter") { e.preventDefault(); choose(results[Math.min(cursor, results.length - 1)]); }
+    if (!flat.length) return undefined;
+    if (e.key === "ArrowDown") { e.preventDefault(); setCursor((i) => (i + 1) % flat.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setCursor((i) => (i - 1 + flat.length) % flat.length); }
+    else if (e.key === "Enter") { e.preventDefault(); open(flat[Math.min(cursor, flat.length - 1)]); }
+    return undefined;
   };
+
+  const rowClass = (i) => cx("flex w-full items-center gap-3.5 rounded-2xl p-2.5 text-left transition-colors",
+    i === cursor ? "bg-bg-sunken" : "hover:bg-bg-sunken");
 
   return (
     <Screen>
-      <Column className="max-w-2xl pt-8 pb-16">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex-1 min-w-0">
-            <h1 className="text-3xl font-bold text-ink">Search</h1>
-            <p className="text-base text-ink-2 mt-1">
-              {communities.length} communities and clubs across campus.
-            </p>
-          </div>
-          <IconButton icon="close" label="Close search" size={22} onClick={onClose} className="shrink-0" />
+      <div className="mx-auto w-full max-w-[760px] px-5 pb-20 pt-6 sm:px-8 lg:pt-14">
+        <div className="flex items-center justify-between">
+          <h1 className="font-display text-[40px] font-bold leading-none tracking-[-0.04em] text-ink">Search</h1>
+          <button type="button" onClick={onClose} aria-label="Close search"
+            className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-bg-sunken">
+            <X size={20} weight="bold" />
+          </button>
         </div>
 
-        <div className="relative">
-          <Icon name="search" size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none" />
-          <Input
+        <label className="mt-6 flex h-16 items-center gap-3 rounded-[22px] bg-bg-raised px-5 shadow-[0_0_0_1px_rgb(var(--line))] focus-within:shadow-[0_0_0_2px_rgb(var(--ink))]">
+          <MagnifyingGlass size={22} weight="bold" className="shrink-0 text-ink-2" />
+          <input
             autoFocus
             value={q}
             onChange={(e) => { setQ(e.target.value); setCursor(0); }}
             onKeyDown={onKeyDown}
-            placeholder="Communities, clubs or interests"
-            className="h-12 pl-12 pr-11 rounded-full text-md"
+            placeholder="Events, clubs, venues, topics"
+            aria-label="Search Orbit"
+            className="h-full min-w-0 flex-1 bg-transparent text-[17px] font-medium text-ink outline-none placeholder:text-ink-3"
           />
           {q && (
-            <button
-              onClick={() => { setQ(""); setCursor(0); }}
-              aria-label="Clear"
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 grid place-items-center w-6 h-6 rounded-full bg-ink-3/25 text-ink hover:bg-ink-3/40"
-            >
-              <Icon name="close" size={14} />
+            <button type="button" onClick={() => setQ("")} aria-label="Clear" className="grid h-8 w-8 place-items-center rounded-full hover:bg-bg-sunken">
+              <X size={15} weight="bold" />
             </button>
           )}
-        </div>
+        </label>
 
-        {!q && (
-          <div className="mt-8 space-y-8">
-            <div>
-              <p className="text-2xs font-semibold text-ink-2 uppercase tracking-wider mb-3">Browse by topic</p>
-              <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((c) => (
-                  <button
-                    key={c.name}
-                    onClick={() => { setQ(c.name); setCursor(0); }}
-                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold text-ink-2 bg-bg-sunken hover:text-ink transition-colors"
-                  >
-                    <Icon name={c.msr} size={16} className={c.tint} />{c.name}
-                  </button>
-                ))}
-              </div>
+        {!query ? (
+          <>
+            <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-3">Browse by topic</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {topics.map((c) => (
+                <button key={c.name} type="button" onClick={() => setQ(c.name)}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-bg-raised px-4 text-[13.5px] font-semibold text-ink shadow-[0_0_0_1px_rgb(var(--line))] hover:bg-bg-sunken">
+                  <Icon name={c.msr} size={15} className="text-ink-2" />{c.name}
+                </button>
+              ))}
             </div>
 
-            {trending.length > 0 && (
-              <div>
-                <p className="text-2xs font-semibold text-ink-2 uppercase tracking-wider mb-3">Trending now</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {trending.map((c) => {
-                    const cat = CATEGORIES.find((x) => x.name === c.category);
-                    return (
-                      <button
-                        key={c.id}
-                        onClick={() => choose(c)}
-                        className="card card-interactive group p-3 flex flex-col items-start gap-2 text-left"
-                      >
-                        {c.avatarUrl ? (
-                          <Avatar src={c.avatarUrl} name={c.name} size={40} />
-                        ) : (
-                          <span className={cx("grid place-items-center w-10 h-10 rounded-full shrink-0", MARK[cat?.tint] || MARK["text-c-blue"])}>
-                            <Icon name={cat?.msr || "groups"} size={20} className={cat?.tint} />
-                          </span>
-                        )}
-                        <span className="min-w-0 w-full">
-                          <span className="flex items-center gap-1 min-w-0">
-                            <span className="text-base font-bold text-ink truncate group-hover:opacity-70">
-                              {c.name.split(" — ")[0]}
-                            </span>
-                            {c.official && <Icon name="verified" size={14} className="text-c-blue shrink-0" />}
-                          </span>
-                          <span className="flex items-center gap-1 text-xs mt-0.5">
-                            <Icon name={cat?.msr || "groups"} size={13} className={cat?.tint} />
-                            <span className={cx("font-semibold truncate", cat?.tint)}>{c.category}</span>
-                            <span className="text-ink-3">·</span>
-                            <span className="text-ink-2 tabular-nums shrink-0">{compact(c.members)}</span>
-                          </span>
+            {upcoming.length > 0 && (
+              <>
+                <p className="mt-10 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-3">Coming up</p>
+                <div className="mt-2">
+                  {upcoming.slice(0, 4).map((e) => (
+                    <button key={e.id} type="button" onClick={() => onOpenEvent?.(e)} className="flex w-full items-center gap-3.5 rounded-2xl p-2.5 text-left hover:bg-bg-sunken">
+                      <EventArt event={e} plain className="h-14 w-14 shrink-0 rounded-xl" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold text-ink">{e.title}</span>
+                        <span className="block truncate text-[13px] text-ink-2">{whenLine(e)}{e.where ? ` · ${e.where}` : ""}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {popular.length > 0 && (
+              <>
+                <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-3">Popular clubs</p>
+                <div className="mt-2 grid gap-1 sm:grid-cols-2">
+                  {popular.map((c) => (
+                    <button key={c.id} type="button" onClick={() => onOpen?.(c)} className="flex items-center gap-3 rounded-2xl p-2.5 text-left hover:bg-bg-sunken">
+                      <ClubMark club={c} size={44} />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate text-[14.5px] font-semibold text-ink">{c.name}</span>
+                          {c.official && <SealCheck size={14} weight="fill" className="shrink-0 text-accent" />}
                         </span>
+                        <span className="block truncate text-[12.5px] text-ink-2">{c.category} · {compact(c.members)} members</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        ) : flat.length === 0 ? (
+          <div className="mt-12 text-center">
+            <p className="font-display text-[24px] font-bold text-ink">Nothing for “{q.trim()}”</p>
+            <p className="mt-2 text-[14px] text-ink-2">Try a club name, a venue or a topic like Music.</p>
+          </div>
+        ) : (
+          <div className="mt-6">
+            {hits.events.length > 0 && (
+              <>
+                <p className="px-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-3">Events · {hits.events.length}</p>
+                <div className="mt-1">
+                  {hits.events.map((e, i) => (
+                    <button key={e.id} type="button" onClick={() => open({ kind: "event", item: e })} onMouseEnter={() => setCursor(i)} className={rowClass(i)}>
+                      <EventArt event={e} plain className="h-14 w-14 shrink-0 rounded-xl" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold text-ink">{e.title}</span>
+                        <span className="block truncate text-[13px] text-ink-2">{whenLine(e)}{e.where ? ` · ${e.where}` : ""}</span>
+                      </span>
+                      {i === cursor && <ArrowElbowDownLeft size={16} className="text-ink-3" />}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {hits.clubs.length > 0 && (
+              <>
+                <p className="mt-5 px-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-3">Clubs · {hits.clubs.length}</p>
+                <div className="mt-1">
+                  {hits.clubs.map((c, k) => {
+                    const i = hits.events.length + k;
+                    return (
+                      <button key={c.id} type="button" onClick={() => open({ kind: "club", item: c })} onMouseEnter={() => setCursor(i)} className={rowClass(i)}>
+                        <ClubMark club={c} size={56} />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate text-[15px] font-semibold text-ink">{c.name}</span>
+                            {c.official && <SealCheck size={14} weight="fill" className="shrink-0 text-accent" />}
+                          </span>
+                          <span className="block truncate text-[13px] text-ink-2">{c.category} · {compact(c.members)} members</span>
+                        </span>
+                        {i === cursor && <ArrowElbowDownLeft size={16} className="text-ink-3" />}
                       </button>
                     );
                   })}
                 </div>
-              </div>
+              </>
             )}
           </div>
         )}
-
-        {q && results.length === 0 && (
-          <Empty icon="search_off" title={`No results for "${q}"`} body="Try a different name or topic." />
-        )}
-
-        {results.length > 0 && (
-          <div className="mt-6">
-            <p className="text-xs text-ink-2 tabular-nums mb-2">{results.length} results</p>
-            {results.map((c, i) => {
-              const cat = CATEGORIES.find((x) => x.name === c.category);
-              const on = i === cursor;
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => choose(c)}
-                  onMouseEnter={() => setCursor(i)}
-                  className={cx(
-                    "w-full flex items-center gap-3 px-2 py-2.5 rounded text-left transition-colors",
-                    on ? "bg-bg-sunken" : "hover:bg-bg-sunken"
-                  )}
-                >
-                  {c.avatarUrl ? (
-                    <Avatar src={c.avatarUrl} name={c.name} size={44} />
-                  ) : (
-                    <span className="grid place-items-center w-11 h-11 rounded-full bg-bg-sunken ring-1 ring-line shrink-0">
-                      <Icon name={cat?.msr || "groups"} size={22} className={cat?.tint} />
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <span className="flex items-center gap-1">
-                      <span className="text-base font-semibold text-ink truncate">{c.name}</span>
-                      {c.official && <Icon name="verified" size={15} className="text-c-blue shrink-0" />}
-                    </span>
-                    <span className="block text-xs text-ink-2 truncate">
-                      {c.category} · {compact(c.members)} members
-                    </span>
-                  </span>
-                  {on && <Icon name="keyboard_return" size={16} className="text-ink-3 shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </Column>
+      </div>
     </Screen>
   );
 }

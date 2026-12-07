@@ -1,37 +1,50 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/bricolage-grotesque";
 @import "./styles/tokens.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html, body {
+    background: rgb(var(--bg));
+    color: rgb(var(--ink));
+    font-family: "Inter Variable", "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection { background: rgb(var(--accent) / 0.25); }
+}
+
 @layer utilities {
+  .font-display {
+    font-family: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Inter Variable", system-ui, sans-serif;
+    font-optical-sizing: auto;
+  }
   .glass {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    background: rgb(var(--glass));
+    backdrop-filter: blur(22px) saturate(1.6);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    box-shadow: 0 0 0 1px rgb(var(--glass-line)), 0 12px 40px rgb(0 0 0 / 0.08);
   }
   .dark .glass {
-    background: rgba(24, 24, 27, 0.55);
+    box-shadow: 0 0 0 1px rgb(var(--glass-line)), 0 12px 40px rgb(0 0 0 / 0.45);
   }
-  /* Light mode: dark-on-light shimmer (cards are near-white now). Dark mode
-     keeps the original light-on-dark shimmer via the .dark override below. */
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
   .skeleton-shimmer {
-    background-image: linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.04) 25%,
-      rgba(0, 0, 0, 0.09) 37%,
-      rgba(0, 0, 0, 0.04) 63%
-    );
+    background-image: linear-gradient(90deg, rgb(var(--ink) / 0.04) 25%, rgb(var(--ink) / 0.09) 37%, rgb(var(--ink) / 0.04) 63%);
     background-size: 400% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
   }
-  .dark .skeleton-shimmer {
-    background-image: linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.04) 25%,
-      rgba(255, 255, 255, 0.1) 37%,
-      rgba(255, 255, 255, 0.04) 63%
-    );
-  }
+
+  /* Entrance: things rise into place in order, once. */
+  .reveal { animation: rise 0.7s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+
   .stagger-1 { animation-delay: 40ms; }
   .stagger-2 { animation-delay: 90ms; }
   .stagger-3 { animation-delay: 140ms; }
@@ -40,4 +53,37 @@
   .stagger-6 { animation-delay: 290ms; }
   .stagger-7 { animation-delay: 340ms; }
   .stagger-8 { animation-delay: 390ms; }
+}
+
+/* The floating rail and the phone bars sit over the page, so every screen
+   leaves room for them. A page that wants its hero under the glass sets
+   .orbit-bleed and handles its own spacing. */
+[data-bars="on"] .orbit-screen { padding-top: 84px; padding-bottom: 104px; }
+@media (min-width: 1024px) {
+  .orbit-screen { padding-left: 84px; }
+  [data-bars="on"] .orbit-screen { padding-top: 0; padding-bottom: 0; }
+}
+.orbit-screen.orbit-bleed { padding-left: 0; padding-top: 0; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* Respect a student who asked their device for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

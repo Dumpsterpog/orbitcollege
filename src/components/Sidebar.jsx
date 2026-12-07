@@ -1,320 +1,207 @@
-import { useState, useRef, useEffect } from "react";
-import { BetaTag } from "./Common.jsx";
-import { CATEGORIES } from "../data/constants.js";
+import { useEffect, useRef, useState } from "react";
 import {
-  BookmarkSimple, Bell, Coffee, Compass, Fire, Gear, House, UsersThree,
+  Coffee, Compass, GearSix, House, MagnifyingGlass, Monitor, Moon, SignIn, SignOut, Sun, User, UsersThree, Question,
 } from "@phosphor-icons/react";
-import { Icon, Avatar, cx } from "./ui/Primitives.jsx";
+import { Avatar, cx } from "./ui/Primitives.jsx";
+import { ClubMark } from "./orbit/ClubCard.jsx";
 
-// The rail is partiful.com's side nav, value for value (read from its CSS):
-//  - 72px wide, 12px 9px padding, growing to 200px while you point at it
-//  - a logo, then the items centred in the space between, then a divider and
-//    the bottom items; 24px under the logo, 40px between those sections
-//  - items are 54x54 (12px padding, 28px icon, 8px gap, 4px radius, 1px
-//    transparent border), 12px apart; icon and label sit at 60% and brighten on
-//    hover; the open item's icon is filled
-//  - collapsed: no backgrounds at all. open: hover gets a 5% tint, the current
-//    item a 5% tint with a 10% border; labels are 16px / 600
-// What the items are, and what they do, is ours and unchanged.
-const RAIL_ICONS = {
-  home: House,
-  communities: UsersThree,
-  saved: BookmarkSimple,
-  events: Compass,
-  trending: Fire,
-  tea: Coffee,
-  notifications: Bell,
-  settings: Gear,
-};
+// The floating rail. It sits over the page on every screen, a rounded glass
+// strip 12px in from the edge, icons only until the pointer (or keyboard
+// focus) is on it; then it opens to 236px with labels, over the page rather
+// than pushing it. On phones the dock at the bottom takes its place.
 
 const MAIN = [
-  { key: "home", label: "Home", icon: "home" },
-  { key: "communities", label: "Communities", icon: "explore" },
-  { key: "saved", label: "Saved", icon: "bookmark", action: "saved" },
-  { key: "events", label: "Explore", icon: "explore", badgeKey: "events" },
-  { key: "tea", label: "Local Tea", icon: "local_cafe", action: "tea" },
-  { key: "notifications", label: "Notifications", icon: "notifications", action: "notifications", badgeKey: "notifications" },
-];
-
-const BOTTOM = [
-  { key: "settings", label: "Preferences", icon: "settings" },
+  { key: "home", label: "Home", Icon: House },
+  { key: "events", label: "Explore MUJ", Icon: Compass, badgeKey: "events" },
+  { key: "communities", label: "Clubs", Icon: UsersThree },
+  { key: "tea", label: "Local Tea", Icon: Coffee, action: "tea" },
 ];
 
 const THEMES = [
-  { key: "light", label: "Light", icon: "light_mode" },
-  { key: "dark", label: "Dark", icon: "dark_mode" },
-  { key: "system", label: "System", icon: "computer" },
+  { key: "system", label: "System", Icon: Monitor },
+  { key: "light", label: "Light", Icon: Sun },
+  { key: "dark", label: "Dark", Icon: Moon },
 ];
 
-function MenuItem({ icon, label, onClick, danger }) {
+function Item({ label, Icon, active, onClick, badge, children, title }) {
   return (
     <button
-      role="menuitem"
-      onClick={onClick}
-      className={cx(
-        "flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[13.5px] font-medium transition-colors hover:bg-bg-sunken",
-        danger ? "text-c-red" : "text-ink"
-      )}
-    >
-      <Icon name={icon} size={18} className={danger ? "text-c-red" : "text-ink-2"} />
-      <span className="flex-1 truncate">{label}</span>
-    </button>
-  );
-}
-
-// While the rail is open (data-expanded on the panel) labels appear and the
-// tints come in; while it is collapsed only the icons show.
-function Row({ id, icon, label, active, onClick, badge, avatar, title }) {
-  const Glyph = RAIL_ICONS[id];
-  return (
-    <button
+      type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       aria-label={title || label}
+      title={title || label}
       className={cx(
-        "group/item flex h-[54px] w-full shrink-0 items-center gap-2 rounded-[4px] border-[1px] border-transparent p-3 text-left",
-        "transition-[background-color,border-color] duration-150",
-        "group-data-[expanded]/rail:hover:bg-white/5",
-        active && "group-data-[expanded]/rail:border-white/10 group-data-[expanded]/rail:bg-white/5"
+        "group/item relative flex h-12 w-full shrink-0 items-center gap-3 rounded-2xl px-3 text-left",
+        "transition-[background-color,color] duration-200",
+        active ? "bg-solid text-solid-ink" : "text-ink-2 hover:bg-ink/[0.06] hover:text-ink"
       )}
     >
-      <span className="relative grid h-7 w-7 shrink-0 place-items-center">
-        <span className={cx(
-          "grid place-items-center text-white transition-opacity duration-150 group-hover/item:opacity-100",
-          active ? "opacity-100" : "opacity-60"
-        )}>
-          {avatar || (Glyph
-            ? <Glyph size={28} weight={active ? "fill" : "regular"} aria-hidden="true" />
-            : <Icon name={icon} size={24} />)}
-        </span>
+      <span className="relative grid h-6 w-6 shrink-0 place-items-center">
+        {children || <Icon size={23} weight={active ? "fill" : "regular"} />}
         {badge > 0 && (
-          <span className="absolute -right-[6px] -top-[6px] grid h-5 min-w-[20px] place-items-center rounded-full bg-c-red px-1 text-[10.5px] font-bold tabular-nums leading-none text-white">
+          <span className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-white ring-2 ring-bg-raised tabular">
             {badge > 99 ? "99+" : badge}
           </span>
         )}
       </span>
-      <span className={cx(
-        "pointer-events-none min-w-0 flex-1 truncate whitespace-nowrap text-[16px] font-semibold text-white opacity-0 transition-opacity duration-150",
-        "group-data-[expanded]/rail:pointer-events-auto group-data-[expanded]/rail:group-hover/item:opacity-100",
-        active ? "group-data-[expanded]/rail:opacity-100" : "group-data-[expanded]/rail:opacity-60"
-      )}>
+      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-[14.5px] font-semibold opacity-0 transition-opacity duration-200 group-data-[open]/rail:opacity-100">
         {label}
       </span>
     </button>
   );
 }
 
+function MenuRow({ Icon, label, onClick, danger }) {
+  return (
+    <button type="button" role="menuitem" onClick={onClick}
+      className={cx("flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-[13.5px] font-medium transition-colors hover:bg-bg-sunken",
+        danger ? "text-danger" : "text-ink")}>
+      <Icon size={18} className={danger ? "text-danger" : "text-ink-2"} />
+      {label}
+    </button>
+  );
+}
+
 export function Sidebar({
-  active, setActive, onTeaClick, onSearchClick, onCreateClick,
-  verified, user, onUnbuilt, joinedCommunities = [], onOpenCommunity, onSupport, onSignOut,
-  badges = {},
-  floating = false,
-  themeMode = "system", onThemeChange, email,
+  active, setActive, onTeaClick, onSearchClick,
+  verified, user, joinedCommunities = [], onOpenCommunity, onSupport, onSignOut,
+  badges = {}, themeMode = "system", onThemeChange, email,
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
-  // Open only while the pointer is over the rail, as on the reference. Keyboard
-  // focus opens it too, but a mouse click (and an open account menu) does not hold it open.
-  const expanded = hover || focus;
+  const open = hover || focus || menuOpen;
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const onDoc = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
-    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
+    if (!menuOpen) return undefined;
+    const away = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [menuOpen]);
 
   const go = (item) => {
-    if (item.action === "tea") return onTeaClick();
-    // A row that quietly does nothing is worse than one that says why.
-    if (item.action === "saved") return onUnbuilt?.("Saved posts aren't built yet");
-    if (item.action === "trending") return setActive("communities");
-    if (item.action === "notifications") return onUnbuilt?.("Notifications aren't built yet");
-    setActive(item.key);
+    if (item.action === "tea") return onTeaClick?.();
+    if (item.action === "search") return onSearchClick?.();
+    return setActive(item.key);
   };
-
-  // Menu items close the menu, then do their thing.
   const choose = (fn) => { setMenuOpen(false); fn?.(); };
-
-  const rows = (items) => items.map(({ key, ...row }) => (
-    <Row
-      key={key}
-      id={key}
-      {...row}
-      badge={badges[row.badgeKey]}
-      active={active === key}
-      onClick={() => go({ key, ...row })}
-    />
-  ));
+  const themeIndex = Math.max(0, THEMES.findIndex((t) => t.key === themeMode));
+  const theme = THEMES[themeIndex];
+  const nextTheme = THEMES[(themeIndex + 1) % THEMES.length];
+  const name = user?.name || "Guest";
 
   return (
-    // The outer box keeps the 72px the page layout expects; the inner panel is
-    // what grows, floating over the page. `floating` (the explore page) gives
-    // the rail no width of its own, so the page runs underneath it.
-    <aside
-      className={cx("relative z-30 hidden h-full shrink-0 lg:block", floating ? "lg:w-0" : "w-rail-sm")}
-      aria-label="Main navigation"
-    >
+    <aside className="hidden lg:block" aria-label="Main navigation">
       <div
-        data-expanded={expanded || undefined}
+        data-open={open || undefined}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         onFocus={(e) => { if (e.target.matches(":focus-visible")) setFocus(true); }}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false); }}
-        className="group/rail absolute inset-y-0 left-0 flex w-[72px] flex-col px-[9px] py-3 backdrop-blur-[50px] transition-[width] duration-150 ease-out data-[expanded]:w-[200px]"
-        // See-through at the top, solid at the bottom, as on the reference.
-        style={{ backgroundImage: "linear-gradient(180deg, rgba(0, 0, 0, .4), rgba(0, 0, 0, .6) 60%, #000 90%)" }}
+        className={cx(
+          "group/rail glass fixed bottom-3 left-3 top-3 z-40 flex w-[72px] flex-col rounded-[26px] p-3",
+          "transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[open]:w-[236px]"
+        )}
       >
-        {/* Logo; the name fades in beside it once the rail opens. */}
-        <button
-          onClick={() => setActive("home")}
-          className="m-[11px] flex shrink-0 items-center gap-2 self-start overflow-hidden text-left"
-          aria-label="Orbit home"
-        >
-          <img src="/orbitcollege.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg object-contain" />
-          <span className="flex items-center gap-1.5 whitespace-nowrap opacity-0 transition-opacity duration-150 group-data-[expanded]/rail:opacity-100">
-            <span className="text-[19px] font-bold leading-none tracking-[-0.02em] text-white">Orbit</span>
-            <BetaTag />
+        <button type="button" onClick={() => setActive("home")} aria-label="Orbit home"
+          className="flex h-12 shrink-0 items-center gap-3 rounded-2xl px-2">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[#141416] ring-1 ring-white/10">
+            <img src="/orbitcollege.png" alt="" width={24} height={24} className="h-6 w-6 object-contain" />
+          </span>
+          <span className="whitespace-nowrap font-display text-[21px] font-bold tracking-[-0.03em] text-ink opacity-0 transition-opacity duration-200 group-data-[open]/rail:opacity-100">
+            orbit<span className="text-accent">.</span>
           </span>
         </button>
 
-        <nav className="mt-6 flex min-h-0 flex-1 flex-col gap-10">
-          {/* Main items, centred in the space between the logo and the bottom. */}
-          <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-            {/* my-auto centres the list when there is room and lets it start at the top
-                (and scroll) when there is not; justify-center would clip the top rows. */}
-            <div className="my-auto flex flex-col gap-3">
-              {rows(MAIN)}
-              {joinedCommunities.slice(0, 6).map((c) => {
-                const cat = CATEGORIES.find((x) => x.name === c.category);
-                const head = (c.name || "").split(" — ")[0];
-                return (
-                  <Row
-                    key={c.id}
-                    label={head}
-                    title={head}
-                    onClick={() => onOpenCommunity?.(c)}
-                    avatar={
-                      <span className="grid h-7 w-7 place-items-center overflow-hidden rounded-lg bg-bg-sunken">
-                        {c.avatarUrl
-                          ? <img src={c.avatarUrl} alt="" className="h-full w-full object-cover" />
-                          : <Icon name={cat?.msr || "groups"} size={16} className={cat?.tint || "text-ink-3"} />}
-                      </span>
-                    }
-                  />
-                );
-              })}
-            </div>
-          </div>
+        <button
+          type="button"
+          onClick={onSearchClick}
+          title="Search Orbit ( / )"
+          className="mt-4 flex h-12 shrink-0 items-center gap-3 rounded-2xl bg-accent px-3 text-white transition-[background-color,transform] duration-200 hover:bg-accent-press active:scale-[0.97]"
+          aria-label="Search Orbit"
+        >
+          <MagnifyingGlass size={23} weight="bold" className="shrink-0" />
+          <span className="flex flex-1 items-center justify-between whitespace-nowrap text-[14.5px] font-bold opacity-0 transition-opacity duration-200 group-data-[open]/rail:opacity-100">
+            Search
+            <kbd className="grid h-6 min-w-6 place-items-center rounded-md bg-white/20 px-1.5 font-sans text-[11px] font-bold">/</kbd>
+          </span>
+        </button>
 
-          {/* Divider, then the bottom items. */}
-          <div className="flex shrink-0 flex-col">
-            <div className="mb-3 h-px shrink-0 bg-white/10" />
-            <div className="relative flex flex-col gap-3" ref={menuRef}>
-              {menuOpen && (
-                <div
-                  role="menu"
-                  className="absolute bottom-0 left-full z-50 ml-3 w-[min(18.5rem,calc(100vw-6rem))] overflow-hidden rounded-2xl border border-line bg-bg-raised text-ink shadow-pop animate-pop"
-                >
-                  {/* Who is signed in; for a guest this is the way to sign in. */}
-                  <button
-                    role="menuitem"
-                    onClick={() => choose(verified ? () => setActive("profile") : () => onSignOut?.())}
-                    className="flex w-full items-center gap-3 border-b border-line px-4 py-3.5 text-left transition-colors hover:bg-bg-sunken"
-                  >
-                    <Avatar name={user?.name || "Guest"} src={user?.avatarUrl} size={42} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-semibold text-ink">{user?.name || "Guest"}</span>
-                      <span className="block truncate text-xs text-ink-3">
-                        {verified ? (email || "View your profile") : "Browsing as guest"}
-                      </span>
-                    </span>
-                  </button>
+        <nav className="no-scrollbar mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
+          {MAIN.map((item) => (
+            <Item key={item.key} {...item} active={active === item.key} badge={badges[item.badgeKey]} onClick={() => go(item)} />
+          ))}
 
-                  {verified && (
-                    <div className="p-1.5">
-                      <MenuItem icon="person" label="Profile" onClick={() => choose(() => setActive("profile"))} />
-                    </div>
-                  )}
-
-                  <div className="px-4 pb-3 pt-2">
-                    <p className="mb-2 text-2xs font-semibold uppercase tracking-wide text-ink-3">Theme</p>
-                    <div className="grid grid-cols-3 gap-1 rounded-xl bg-bg-sunken p-1" role="radiogroup" aria-label="Theme">
-                      {THEMES.map((t) => {
-                        const on = themeMode === t.key;
-                        return (
-                          <button
-                            key={t.key}
-                            role="radio"
-                            aria-checked={on}
-                            onClick={() => onThemeChange?.(t.key)}
-                            className={cx(
-                              "flex flex-col items-center gap-1 rounded-lg py-2 text-[11.5px] font-semibold transition-colors",
-                              on ? "bg-bg-raised text-ink shadow-sm ring-1 ring-line" : "text-ink-2 hover:text-ink"
-                            )}
-                          >
-                            <Icon name={t.icon} size={17} className={on ? "text-accent" : undefined} />
-                            {t.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="border-t border-line p-1.5">
-                    <MenuItem icon="settings" label="Settings" onClick={() => choose(() => setActive("settings"))} />
-                    <MenuItem icon="help" label="Support" onClick={() => choose(() => onSupport?.())} />
-                    {verified && <MenuItem icon="logout" label="Sign out" danger onClick={() => choose(() => onSignOut?.())} />}
-                  </div>
-
-                  {!verified && (
-                    <div className="px-3 pb-3">
-                      <button
-                        role="menuitem"
-                        onClick={() => choose(() => onSignOut?.())}
-                        className="h-10 w-full rounded-full bg-accent text-[13px] font-semibold text-accent-ink transition-colors hover:bg-accent-press"
-                      >
-                        Sign in
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {rows(BOTTOM)}
-
-              <button
-                onClick={() => setMenuOpen((v) => !v)}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                aria-label={user?.name || "Account"}
-                className={cx(
-                  "group/item flex h-[54px] w-full shrink-0 items-center gap-2 rounded-[4px] border-[1px] border-transparent p-3 text-left",
-                  "transition-[background-color,border-color] duration-150",
-                  "group-data-[expanded]/rail:hover:bg-white/5",
-                  menuOpen && "group-data-[expanded]/rail:border-white/10 group-data-[expanded]/rail:bg-white/5"
-                )}
-              >
-                <span className="relative grid h-7 w-7 shrink-0 place-items-center">
-                  <Avatar name={user?.name || "Guest"} src={user?.avatarUrl} size={28} />
-                  {verified && (
-                    <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-c-green ring-2 ring-bg-raised" />
-                  )}
-                </span>
-                <span className="pointer-events-none min-w-0 flex-1 truncate whitespace-nowrap text-[16px] font-semibold text-white opacity-0 transition-opacity duration-150 group-data-[expanded]/rail:pointer-events-auto group-data-[expanded]/rail:opacity-100">
-                  {user?.name || "Guest"}
-                </span>
-              </button>
-            </div>
-          </div>
+          {joinedCommunities.length > 0 && (
+            <>
+              <span className="mx-3 my-3 h-px shrink-0 bg-line" />
+              {joinedCommunities.slice(0, 5).map((c) => (
+                <Item key={c.id} label={(c.name || "").split(" — ")[0]} onClick={() => onOpenCommunity?.(c)}>
+                  <ClubMark club={c} size={26} className="rounded-lg text-[12px]" />
+                </Item>
+              ))}
+            </>
+          )}
         </nav>
+
+        <div className="relative mt-2 flex shrink-0 flex-col gap-1" ref={menuRef}>
+          <Item
+            label={`Theme: ${theme.label}`}
+            title={`Theme: ${theme.label}. Switch to ${nextTheme.label}`}
+            Icon={theme.Icon}
+            onClick={() => onThemeChange?.(nextTheme.key)}
+          />
+          <Item label="Settings" Icon={GearSix} active={active === "settings"} onClick={() => setActive("settings")} />
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label={name}
+            className={cx(
+              "flex h-12 w-full items-center gap-3 rounded-2xl px-2.5 text-left transition-colors",
+              menuOpen ? "bg-ink/[0.06]" : "hover:bg-ink/[0.06]"
+            )}
+          >
+            <span className="relative shrink-0">
+              <Avatar name={name} src={user?.avatarUrl} size={28} />
+              {verified && <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-c-green ring-2 ring-bg-raised" />}
+            </span>
+            <span className="min-w-0 flex-1 opacity-0 transition-opacity duration-200 group-data-[open]/rail:opacity-100">
+              <span className="block truncate text-[13.5px] font-semibold text-ink">{name}</span>
+              <span className="block truncate text-[11.5px] text-ink-3">{verified ? (email || "Signed in") : "Browsing as guest"}</span>
+            </span>
+          </button>
+
+          {menuOpen && (
+            <div role="menu" className="absolute bottom-0 left-[calc(100%+14px)] z-50 w-64 overflow-hidden rounded-3xl bg-bg-raised p-1.5 text-ink shadow-pop animate-pop">
+              <div className="flex items-center gap-3 px-3 py-3">
+                <Avatar name={name} src={user?.avatarUrl} size={40} />
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-semibold">{name}</span>
+                  <span className="block truncate text-xs text-ink-3">{verified ? email : "Not signed in"}</span>
+                </span>
+              </div>
+              <div className="mx-2 h-px bg-line" />
+              <div className="py-1">
+                {verified && <MenuRow Icon={User} label="Your profile" onClick={() => choose(() => setActive("profile"))} />}
+                <MenuRow Icon={GearSix} label="Settings" onClick={() => choose(() => setActive("settings"))} />
+                <MenuRow Icon={Question} label="Help" onClick={() => choose(onSupport)} />
+              </div>
+              <div className="mx-2 h-px bg-line" />
+              <div className="pt-1">
+                {verified
+                  ? <MenuRow Icon={SignOut} label="Sign out" danger onClick={() => choose(onSignOut)} />
+                  : <MenuRow Icon={SignIn} label="Sign in or create account" onClick={() => choose(onSignOut)} />}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </aside>
   );

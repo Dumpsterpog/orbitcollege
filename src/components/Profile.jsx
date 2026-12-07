@@ -218,18 +218,15 @@ export function ProfileScreen({
         <div className="w-full max-w-[1180px] mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6">
 
           <section className={cx(card, "overflow-hidden")}>
-            <div className="relative h-32 sm:h-48 bg-gradient-to-br from-accent via-c-violet to-c-pink">
+            <div className="relative h-32 overflow-hidden bg-[#111113] sm:h-48">
               {user.bannerUrl ? (
                 <img src={user.bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
               ) : (
-                <div
-                  className="absolute inset-0 opacity-30"
-                  style={{
-                    backgroundImage:
-                      "radial-gradient(circle at 18% 30%, rgba(255,255,255,0.55) 0, transparent 38%)," +
-                      "radial-gradient(circle at 82% 75%, rgba(255,255,255,0.35) 0, transparent 42%)",
-                  }}
-                />
+                <svg className="absolute -right-16 -top-24 h-[360px] w-[360px]" viewBox="0 0 200 200" aria-hidden="true">
+                  <ellipse cx="100" cy="100" rx="96" ry="34" fill="none" stroke="rgb(240 78 35)" strokeWidth="1.5" transform="rotate(-24 100 100)" />
+                  <circle cx="100" cy="100" r="58" fill="none" stroke="rgba(255,255,255,.16)" strokeWidth="1.5" />
+                  <circle cx="186" cy="72" r="5" fill="rgb(240 78 35)" />
+                </svg>
               )}
               {user.verified && (
                 <FilePick
@@ -625,7 +622,7 @@ export function ProfileScreen({
 
                 <div>
                   <p className="block text-xs font-semibold text-ink-2 uppercase tracking-wide mb-2">Banner</p>
-                  <div className="relative h-24 rounded-xl overflow-hidden border border-line bg-gradient-to-br from-accent via-c-violet to-c-pink">
+                  <div className="relative h-24 rounded-xl overflow-hidden border border-line bg-[#111113]">
                     {user.bannerUrl && <img src={user.bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />}
                   </div>
                   <div className="flex items-center gap-2 mt-2 flex-wrap">

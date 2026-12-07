@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useOrbit } from "../context/OrbitContext.jsx";
 import { EventRegisterScreen } from "../components/EventRegister.jsx";
+import { EventDetail } from "../components/explore/EventDetail.jsx";
+import { useOpenEvent } from "../utils/useOpenEvent.js";
 
 const PAY_URL =
   "https://formbuilder.ccavenue.com/live/ccavenue/manipal-university-jaipur-2/techideat-2026-202622";
@@ -17,6 +19,7 @@ export default function EventRegisterPage() {
     || o.events.find((e) => slugify(e.title) === wanted)
     || null;
 
+  const openEvent = useOpenEvent();
   const [waited, setWaited] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setWaited(true), 6000);
@@ -36,6 +39,23 @@ export default function EventRegisterPage() {
     if (c) o.setSelectedCommunity(c);
     else o.showToast("The chat opens a moment after you join");
   };
+
+  if (event?.demo) {
+    return (
+      <EventDetail
+        key={event.id}
+        event={event}
+        events={o.events}
+        clubs={o.dbCommunities}
+        registered={false}
+        onBack={() => (window.history.length > 1 ? navigate(-1) : navigate("/home"))}
+        onRegister={() => o.showToast("This is a sample event. Real events open registration here")}
+        onOpen={openEvent}
+        onOpenClub={o.setSelectedCommunity}
+        onToast={o.showToast}
+      />
+    );
+  }
 
   return (
     <EventRegisterScreen

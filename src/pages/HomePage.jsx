@@ -1,29 +1,33 @@
 import { useNavigate } from "react-router-dom";
 import { useOrbit } from "../context/OrbitContext.jsx";
-import { EventsScreen } from "../components/Events.jsx";
+import { HomeDashboard } from "../components/home/HomeDashboard.jsx";
+import { useOpenEvent } from "../utils/useOpenEvent.js";
 
 export default function HomePage() {
   const navigate = useNavigate();
   const o = useOrbit();
+  const openEvent = useOpenEvent();
 
   return (
-    <EventsScreen
-      home
+    <HomeDashboard
+      user={o.user}
+      verified={o.user.verified}
+      events={o.events}
+      clubs={o.dbCommunities}
+      joinedIds={o.joinedIds}
+      registeredIds={o.registeredEventIds}
+      showingSamples={o.showingSamples}
+      onOpenEvent={openEvent}
+      onOpenClub={o.setSelectedCommunity}
+      onJoinClub={(c) => {
+        if (c.demo) { o.handleJoinToggle(c.id); return; }
+        if (!o.user.verified) { o.handleBlocked(); return; }
+        o.handleJoinToggle(c.id);
+      }}
       onSearch={o.openSearch}
       onExplore={() => navigate("/explore/MUJ")}
-      joinedCommunities={o.joinedCommunities}
-      onOpenCommunity={o.setSelectedCommunity}
-      onFindCommunities={() => navigate("/communities")}
-      events={o.events}
-      registeredEventIds={o.registeredEventIds}
-      passes={o.myPasses}
-      onOpenPass={(p) => navigate(`/events/${p.eventId}/register`)}
-      onRegister={(e) => navigate(`/events/${e.id}/register`)}
-      onOpenEvent={(e) => {
-        const c = e.linkedCommunityId && o.dbCommunities.find((x) => x.id === e.linkedCommunityId);
-        if (c) o.setSelectedCommunity(c);
-        else navigate(`/events/${e.id}/register`);
-      }}
+      onFindClubs={() => navigate("/communities")}
+      onSignIn={o.goToInitialPage}
     />
   );
 }
