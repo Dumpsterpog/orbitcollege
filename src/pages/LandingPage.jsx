@@ -6,7 +6,6 @@ import CampusCulture from "./CampusCulture.jsx";
 import CampusCommunities from "./CampusCommunities.jsx";
 import OccasionsDeck from "./OccasionsDeck.jsx";
 import FeatureShowcase from "./FeatureShowcase.jsx";
-import SpiralCTA from "./SpiralCTA.jsx";
 import LandingHeader from "./LandingHeader.jsx";
 import useClosingPalette from "./useClosingPalette.js";
 import "./landing.css";
@@ -164,8 +163,6 @@ export default function LandingPage() {
         <CampusCulture />
 
         <CampusCommunities />
-
-        <SpiralCTA />
       </main>
 
       <LandingFooter />

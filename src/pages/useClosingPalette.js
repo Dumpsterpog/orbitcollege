@@ -11,14 +11,14 @@ export default function useClosingPalette(landingRef) {
     function readProgress() {
       const viewport = window.innerHeight;
       const top = footer.getBoundingClientRect().top;
-      return Math.min(1, Math.max(0, (viewport * 0.75 - top) / (viewport * 0.5)));
+      return Math.min(1, Math.max(0, 1 - top / viewport));
     }
 
     function paint(progress) {
-      // Match the reference's cubic ease-out within the scroll range.
-      const darkness = 1 - (1 - progress) ** 3;
+      // Ease into the fade as the footer enters and out as it fills the screen.
+      const darkness = progress * progress * (3 - 2 * progress);
       landing.style.setProperty("--orbit-closing-darkness", `${darkness * 100}%`);
-      landing.dataset.closingScheme = darkness >= 0.52 ? "dark" : "light";
+      landing.dataset.closingScheme = darkness >= 0.54 ? "dark" : "light";
     }
 
     let progress = readProgress();
