@@ -1,21 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { BetaTag } from "./Common.jsx";
 import { CATEGORIES } from "../data/constants.js";
 import {
   BookmarkSimple, Bell, Coffee, Compass, Fire, Gear, House, UsersThree,
 } from "@phosphor-icons/react";
 import { Icon, Avatar, cx } from "./ui/Primitives.jsx";
+import "./orbit-sidebar.css";
 
-// The rail is partiful.com's side nav, value for value (read from its CSS):
-//  - 72px wide, 12px 9px padding, growing to 200px while you point at it
-//  - a logo, then the items centred in the space between, then a divider and
-//    the bottom items; 24px under the logo, 40px between those sections
-//  - items are 54x54 (12px padding, 28px icon, 8px gap, 4px radius, 1px
-//    transparent border), 12px apart; icon and label sit at 60% and brighten on
-//    hover; the open item's icon is filled
-//  - collapsed: no backgrounds at all. open: hover gets a 5% tint, the current
-//    item a 5% tint with a 10% border; labels are 16px / 600
-// What the items are, and what they do, is ours and unchanged.
 const RAIL_ICONS = {
   home: House,
   communities: UsersThree,
@@ -62,44 +52,26 @@ function MenuItem({ icon, label, onClick, danger }) {
   );
 }
 
-// While the rail is open (data-expanded on the panel) labels appear and the
-// tints come in; while it is collapsed only the icons show.
 function Row({ id, icon, label, active, onClick, badge, avatar, title }) {
   const Glyph = RAIL_ICONS[id];
+  const accessibleLabel = title || label;
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      aria-label={title || label}
-      className={cx(
-        "group/item flex h-[54px] w-full shrink-0 items-center gap-2 rounded-[4px] border-[1px] border-transparent p-3 text-left",
-        "transition-[background-color,border-color] duration-150",
-        "group-data-[expanded]/rail:hover:bg-white/5",
-        active && "group-data-[expanded]/rail:border-white/10 group-data-[expanded]/rail:bg-white/5"
-      )}
+      aria-label={accessibleLabel}
+      data-rail-label={accessibleLabel}
+      className="orbit-sidebar-control"
     >
-      <span className="relative grid h-7 w-7 shrink-0 place-items-center">
-        <span className={cx(
-          "grid place-items-center text-white transition-opacity duration-150 group-hover/item:opacity-100",
-          active ? "opacity-100" : "opacity-60"
-        )}>
-          {avatar || (Glyph
-            ? <Glyph size={28} weight={active ? "fill" : "regular"} aria-hidden="true" />
-            : <Icon name={icon} size={24} />)}
+      {avatar || (Glyph
+        ? <Glyph size={21} weight={active ? "fill" : "regular"} aria-hidden="true" />
+        : <Icon name={icon} size={21} />)}
+      {badge > 0 && (
+        <span className="absolute right-0 top-0 grid min-h-[17px] min-w-[17px] place-items-center rounded-full bg-c-red px-0.5 text-[9px] font-bold tabular-nums leading-none text-white">
+          {badge > 99 ? "99+" : badge}
         </span>
-        {badge > 0 && (
-          <span className="absolute -right-[6px] -top-[6px] grid h-5 min-w-[20px] place-items-center rounded-full bg-c-red px-1 text-[10.5px] font-bold tabular-nums leading-none text-white">
-            {badge > 99 ? "99+" : badge}
-          </span>
-        )}
-      </span>
-      <span className={cx(
-        "pointer-events-none min-w-0 flex-1 truncate whitespace-nowrap text-[16px] font-semibold text-white opacity-0 transition-opacity duration-150",
-        "group-data-[expanded]/rail:pointer-events-auto group-data-[expanded]/rail:group-hover/item:opacity-100",
-        active ? "group-data-[expanded]/rail:opacity-100" : "group-data-[expanded]/rail:opacity-60"
-      )}>
-        {label}
-      </span>
+      )}
     </button>
   );
 }
@@ -112,12 +84,20 @@ export function Sidebar({
   themeMode = "system", onThemeChange, email,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [hover, setHover] = useState(false);
-  const [focus, setFocus] = useState(false);
+  const [hint, setHint] = useState(null);
   const menuRef = useRef(null);
-  // Open only while the pointer is over the rail, as on the reference. Keyboard
-  // focus opens it too, but a mouse click (and an open account menu) does not hold it open.
-  const expanded = hover || focus;
+
+  function showHint(event) {
+    const button = event.target.closest("button[data-rail-label]");
+    if (!button || button.contains(event.relatedTarget)) return;
+    const { top, height } = button.getBoundingClientRect();
+    setHint({ label: button.dataset.railLabel, top: top + height / 2 });
+  }
+
+  function hideHint(event) {
+    const button = event.target.closest("button[data-rail-label]");
+    if (button && !button.contains(event.relatedTarget)) setHint(null);
+  }
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -155,69 +135,52 @@ export function Sidebar({
   ));
 
   return (
-    // The outer box keeps the 72px the page layout expects; the inner panel is
-    // what grows, floating over the page. `floating` (the explore page) gives
-    // the rail no width of its own, so the page runs underneath it.
     <aside
       className={cx("relative z-30 hidden h-full shrink-0 lg:block", floating ? "lg:w-0" : "w-rail-sm")}
       aria-label="Main navigation"
     >
       <div
-        data-expanded={expanded || undefined}
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-        onFocus={(e) => { if (e.target.matches(":focus-visible")) setFocus(true); }}
-        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false); }}
-        className="group/rail absolute inset-y-0 left-0 flex w-[72px] flex-col px-[9px] py-3 backdrop-blur-[50px] transition-[width] duration-150 ease-out data-[expanded]:w-[200px]"
-        // See-through at the top, solid at the bottom, as on the reference.
-        style={{ backgroundImage: "linear-gradient(180deg, rgba(0, 0, 0, .4), rgba(0, 0, 0, .6) 60%, #000 90%)" }}
+        className="orbit-sidebar-rail"
+        data-floating={floating || undefined}
+        onPointerOver={showHint}
+        onPointerOut={hideHint}
+        onFocus={showHint}
+        onBlur={hideHint}
+        onScrollCapture={() => setHint(null)}
       >
-        {/* Logo; the name fades in beside it once the rail opens. */}
-        <button
-          onClick={() => setActive("home")}
-          className="m-[11px] flex shrink-0 items-center gap-2 self-start overflow-hidden text-left"
-          aria-label="Orbit home"
-        >
-          <img src="/orbitcollege.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg object-contain" />
-          <span className="flex items-center gap-1.5 whitespace-nowrap opacity-0 transition-opacity duration-150 group-data-[expanded]/rail:opacity-100">
-            <span className="text-[19px] font-bold leading-none tracking-[-0.02em] text-white">Orbit</span>
-            <BetaTag />
-          </span>
+        <button type="button" onClick={() => setActive("home")} className="orbit-sidebar-control"
+          aria-label="Orbit home" data-rail-label="Orbit home">
+          <img src="/orbitcollege.png" alt="" width={22} height={22} className="rounded-md object-contain" />
         </button>
 
-        <nav className="mt-6 flex min-h-0 flex-1 flex-col gap-10">
-          {/* Main items, centred in the space between the logo and the bottom. */}
-          <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-            {/* my-auto centres the list when there is room and lets it start at the top
-                (and scroll) when there is not; justify-center would clip the top rows. */}
-            <div className="my-auto flex flex-col gap-3">
-              {rows(MAIN)}
-              {joinedCommunities.slice(0, 6).map((c) => {
-                const cat = CATEGORIES.find((x) => x.name === c.category);
-                const head = (c.name || "").split(" — ")[0];
-                return (
-                  <Row
-                    key={c.id}
-                    label={head}
-                    title={head}
-                    onClick={() => onOpenCommunity?.(c)}
-                    avatar={
-                      <span className="grid h-7 w-7 place-items-center overflow-hidden rounded-lg bg-bg-sunken">
-                        {c.avatarUrl
-                          ? <img src={c.avatarUrl} alt="" className="h-full w-full object-cover" />
-                          : <Icon name={cat?.msr || "groups"} size={16} className={cat?.tint || "text-ink-3"} />}
-                      </span>
-                    }
-                  />
-                );
-              })}
-            </div>
+        <nav className="mt-1 flex min-h-0 flex-1 flex-col gap-2">
+          <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden">
+            {rows(MAIN)}
+            {joinedCommunities.slice(0, 6).map((c) => {
+              const cat = CATEGORIES.find((x) => x.name === c.category);
+              const head = (c.name || "").split(" — ")[0];
+              return (
+                <Row
+                  key={c.id}
+                  label={head}
+                  title={head}
+                  onClick={() => onOpenCommunity?.(c)}
+                  avatar={
+                    <span className="grid h-7 w-7 place-items-center overflow-hidden rounded-lg bg-bg-sunken">
+                      {c.avatarUrl
+                        ? <img src={c.avatarUrl} alt="" className="h-full w-full object-cover" />
+                        : <Icon name={cat?.msr || "groups"} size={16} className={cat?.tint || "text-ink-3"} />}
+                    </span>
+                  }
+                />
+              );
+            })}
           </div>
 
-          {/* Divider, then the bottom items. */}
+          {/* Account and preferences stay at the bottom of the rail. */}
           <div className="flex shrink-0 flex-col">
-            <div className="mb-3 h-px shrink-0 bg-white/10" />
-            <div className="relative flex flex-col gap-3" ref={menuRef}>
+            <div className="mx-auto mb-1 h-px w-5 shrink-0 bg-current opacity-20" />
+            <div className="relative flex flex-col items-center gap-1" ref={menuRef}>
               {menuOpen && (
                 <div
                   role="menu"
@@ -291,31 +254,28 @@ export function Sidebar({
               {rows(BOTTOM)}
 
               <button
-                onClick={() => setMenuOpen((v) => !v)}
+                type="button"
+                onClick={() => { setHint(null); setMenuOpen((v) => !v); }}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 aria-label={user?.name || "Account"}
-                className={cx(
-                  "group/item flex h-[54px] w-full shrink-0 items-center gap-2 rounded-[4px] border-[1px] border-transparent p-3 text-left",
-                  "transition-[background-color,border-color] duration-150",
-                  "group-data-[expanded]/rail:hover:bg-white/5",
-                  menuOpen && "group-data-[expanded]/rail:border-white/10 group-data-[expanded]/rail:bg-white/5"
-                )}
+                data-rail-label={user?.name || "Account"}
+                className="orbit-sidebar-control"
               >
-                <span className="relative grid h-7 w-7 shrink-0 place-items-center">
-                  <Avatar name={user?.name || "Guest"} src={user?.avatarUrl} size={28} />
+                <span className="relative grid h-7 w-7 place-items-center rounded-full ring-1 ring-c-violet/50">
+                  <Avatar name={user?.name || "Guest"} src={user?.avatarUrl} size={26} />
                   {verified && (
                     <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-c-green ring-2 ring-bg-raised" />
                   )}
-                </span>
-                <span className="pointer-events-none min-w-0 flex-1 truncate whitespace-nowrap text-[16px] font-semibold text-white opacity-0 transition-opacity duration-150 group-data-[expanded]/rail:pointer-events-auto group-data-[expanded]/rail:opacity-100">
-                  {user?.name || "Guest"}
                 </span>
               </button>
             </div>
           </div>
         </nav>
       </div>
+      {hint && !menuOpen && (
+        <span className="orbit-sidebar-tip" style={{ top: hint.top }} aria-hidden="true">{hint.label}</span>
+      )}
     </aside>
   );
 }
