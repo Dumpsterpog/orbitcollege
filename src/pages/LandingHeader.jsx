@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Orbit } from "lucide-react";
 import { Link } from "react-router-dom";
 import { loginPath } from "../utils/loginRoute.js";
@@ -115,6 +115,31 @@ export default function LandingHeader({ heroImageRef }) {
   const navRef = useRef(null);
   const rowRef = useRef(null);
   const closeTimer = useRef(0);
+  const expanded = active !== null || drawer;
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (expanded) {
+      nav.removeAttribute("data-collapsing");
+      return;
+    }
+
+    // Keep the canvas at its resting size while CSS shrinks the panel.
+    const resizing = nav.getAnimations().filter(({ transitionProperty }) =>
+      ["width", "height", "border-top-left-radius"].includes(transitionProperty),
+    );
+    if (!resizing.length) {
+      nav.removeAttribute("data-collapsing");
+      return;
+    }
+
+    nav.setAttribute("data-collapsing", "");
+    let current = true;
+    Promise.allSettled(resizing.map((animation) => animation.finished)).then(() => {
+      if (current) nav.removeAttribute("data-collapsing");
+    });
+    return () => { current = false; };
+  }, [expanded]);
 
   const open = useCallback((index) => {
     window.clearTimeout(closeTimer.current);
