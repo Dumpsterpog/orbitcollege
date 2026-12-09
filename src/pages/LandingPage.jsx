@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Orbit, Sparkles, Users } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useCarouselWheel } from "./useCarouselWheel.js";
 import CampusEventsPreview from "./CampusEventsPreview.jsx";
 import LandingFooter from "./LandingFooter.jsx";
 import CampusCulture from "./CampusCulture.jsx";
@@ -7,6 +7,7 @@ import CampusCommunities from "./CampusCommunities.jsx";
 import OccasionsDeck from "./OccasionsDeck.jsx";
 import FeatureShowcase from "./FeatureShowcase.jsx";
 import LandingHeader from "./LandingHeader.jsx";
+import LandingPaperBurn from "./LandingPaperBurn.jsx";
 import useClosingPalette from "./useClosingPalette.js";
 import "./landing.css";
 
@@ -34,20 +35,28 @@ const posters = [
   { name: "Meet on Campus", type: "COMMUNITIES", image: "/mujsideview.png", color: "#d0c6ff" },
 ];
 
-const features = [
-  { title: "Find your people", description: "Discover student clubs and communities by interest, and keep up with the ones you join.", label: "Explore clubs", screen: "Explore", rows: ["Design & Creative", "Tech & Coding", "Music & Culture"], color: "#e7deff" },
-  { title: "Make campus plans", description: "See what’s coming up at MUJ, register for events, and find your passes in one place.", label: "See events", screen: "Campus events", rows: ["TechIdeate", "Weekend Ride", "The Coffee Club"], color: "#d5ecff" },
-  { title: "Hear what’s happening", description: "Catch announcements, join the conversation, and share what’s on your mind in LocaliTea.", label: "Explore Orbit", screen: "LocaliTea", rows: ["What are you doing this weekend?", "Best spot to study on campus?", "Anyone going to the fest?"], color: "#ffe1e8" },
-];
-
-function PreviewButton({ children, light = false }) {
-  return <button className={`orbit-landing-button${light ? " is-light" : ""}`} type="button" disabled>{children}</button>;
-}
-
 function CampusMarquee() {
   const region = useRef(null);
   const [visible, setVisible] = useState(false);
   const [selection, setSelection] = useState({ active: 2, previous: 2 });
+  const touchStart = useRef(null);
+  const move = useCallback((direction) => {
+    setSelection(({ active }) => ({
+      active: (active + direction + marqueeSlides.length) % marqueeSlides.length,
+      previous: active,
+    }));
+  }, []);
+  useCarouselWheel(region, move);
+
+  function endSwipe(event) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    const x = touch.clientX - start.clientX;
+    const y = touch.clientY - start.clientY;
+    if (Math.abs(x) >= 40 && Math.abs(x) > Math.abs(y)) move(x < 0 ? 1 : -1);
+  }
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {
@@ -63,13 +72,20 @@ function CampusMarquee() {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const timer = window.setInterval(() => {
       if (document.hidden || reducedMotion.matches || element.matches(":has(:focus-visible)")) return;
-      setSelection(({ active }) => ({ active: (active + 1) % marqueeSlides.length, previous: active }));
+      move(1);
     }, 3200);
     return () => window.clearInterval(timer);
-  }, [visible, selection]);
+  }, [visible, selection, move]);
 
   return (
-    <section className="orbit-landing-marquee" aria-label="Explore campus life" ref={region}>
+    <section
+      className="orbit-landing-marquee"
+      aria-label="Explore campus life"
+      ref={region}
+      onTouchStart={(event) => { touchStart.current = event.touches.length === 1 ? event.touches[0] : null; }}
+      onTouchEnd={endSwipe}
+      onTouchCancel={() => { touchStart.current = null; }}
+    >
       <div className="orbit-landing-marquee-card" aria-hidden="true" />
       <div className="orbit-landing-marquee-track">
         {marqueeSlides.map(({ label, description, style }, index) => {
@@ -106,21 +122,6 @@ function CampusMarquee() {
   );
 }
 
-function PhonePreview({ screen, rows, color }) {
-  return (
-    <div className="orbit-landing-phone" style={{ "--phone-color": color }} aria-hidden="true">
-      <div className="orbit-landing-phone-camera" />
-      <div className="orbit-landing-phone-brand"><Orbit size={21} /> Orbit</div>
-      <strong>{screen}</strong>
-      <div className="orbit-landing-phone-items">
-        {rows.map((row, index) => (
-          <div key={row}><span>{[<Sparkles key="spark" />, <Users key="people" />, <CalendarDays key="date" />][index]}</span>{row}</div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function LandingPage() {
   const landing = useRef(null);
   const heroImageRef = useRef(null);
@@ -128,6 +129,7 @@ export default function LandingPage() {
 
   return (
     <div className="orbit-landing" ref={landing}>
+      <LandingPaperBurn />
       <LandingHeader heroImageRef={heroImageRef} />
       <main>
         <section className="orbit-landing-hero" aria-labelledby="orbit-landing-title">
@@ -136,23 +138,6 @@ export default function LandingPage() {
         </section>
 
         <CampusMarquee />
-
-        <section className="orbit-landing-intro">
-          <h2>Your campus. One place.</h2>
-          <p>Find your people and make plans at MUJ.</p>
-          <div className="orbit-landing-intro-grid orbit-landing-wrap">
-            {features.map((feature, index) => (
-              <article key={feature.title}>
-                <div className="orbit-landing-intro-art" style={{ background: feature.color }}>
-                  <PhonePreview {...feature} />
-                </div>
-                <h3>{["Discover your clubs", "Find what’s on", "Stay in the loop"][index]}</h3>
-                <p>{["Explore communities around your interests", "See upcoming events and register", "Keep up with campus conversations"][index]}</p>
-              </article>
-            ))}
-          </div>
-          <PreviewButton>Explore Orbit</PreviewButton>
-        </section>
 
         <OccasionsDeck />
 
