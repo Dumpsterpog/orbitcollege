@@ -7,7 +7,6 @@ import CampusCommunities from "./CampusCommunities.jsx";
 import OccasionsDeck from "./OccasionsDeck.jsx";
 import FeatureShowcase from "./FeatureShowcase.jsx";
 import LandingHeader from "./LandingHeader.jsx";
-import LandingPaperBurn from "./LandingPaperBurn.jsx";
 import useClosingPalette from "./useClosingPalette.js";
 import "./landing.css";
 
@@ -129,7 +128,6 @@ export default function LandingPage() {
 
   return (
     <div className="orbit-landing" ref={landing}>
-      <LandingPaperBurn />
       <LandingHeader heroImageRef={heroImageRef} />
       <main>
         <section className="orbit-landing-hero" aria-labelledby="orbit-landing-title">
