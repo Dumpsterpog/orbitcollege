@@ -133,7 +133,7 @@ export function Sidebar({
 
         <nav className="no-scrollbar mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
           {MAIN.map((item) => (
-            <Item key={item.key} {...item} active={active === item.key} badge={badges[item.badgeKey]} onClick={() => go(item)} />
+            <Item key={item.key} label={item.label} Icon={item.Icon} active={active === item.key} badge={badges[item.badgeKey]} onClick={() => go(item)} />
           ))}
 
           {joinedCommunities.length > 0 && (

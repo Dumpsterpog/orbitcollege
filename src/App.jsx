@@ -13,6 +13,7 @@ import { onAuthChange, completeRedirectSignIn, fetchProfile, signOut as fbSignOu
 import { auth } from "./lib/firebase.js";
 import { BottomNav, MobileTopBar } from "./components/BottomNav.jsx";
 import { DEMO_COMMUNITIES, DEMO_EVENTS } from "./data/demoData.js";
+import { forgetInvite, inviteFor } from "./components/community/invite.js";
 import { Sidebar } from "./components/Sidebar.jsx";
 import { GuestBanner, Toast, Logo } from "./components/Common.jsx";
 import { loginPath } from "./utils/loginRoute.js";
@@ -253,7 +254,11 @@ export default function App() {
     if (!authUser) return;
     try {
       if (isJoined) await db.leaveCommunity(id, authUser.id);
-      else await db.joinCommunity(id, authUser.id, user.name);
+      else {
+        // Credit whoever's invite link brought them here (community/invite.js).
+        await db.joinCommunity(id, authUser.id, user.name, inviteFor(id));
+        forgetInvite(id);
+      }
     } catch {
       setJoinedIds((ids) => (isJoined ? [...ids, id] : ids.filter((x) => x !== id)));
       setDbCommunities((cs) => cs.map((c) => (c.id === id ? { ...c, members: c.members - delta } : c)));

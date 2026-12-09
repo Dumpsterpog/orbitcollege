@@ -58,6 +58,10 @@ export const mapCommunity = (d) => {
     official: !!r.official,
     handle: r.handle,
     avatarUrl: r.avatarUrl || null,
+    // The wide photo across the top of the community page; the directory's
+    // cards read the same field as `cover`.
+    cover: r.coverUrl || null,
+    coverUrl: r.coverUrl || null,
     postsAdminOnly: !!r.postsAdminOnly,
     lastActive: minutesSince(r.lastActiveAt || r.createdAt),
     createdAt: toDate(r.createdAt),
@@ -79,6 +83,9 @@ export const mapPost = (d) => {
     sparks: r.sparkCount ?? 0,
     comments: r.commentCount ?? 0,
     pinned: !!r.pinned,
+    // Posted by the community's leaders to everyone in it. The rules refuse
+    // the flag from anyone else, so it can be trusted when it is read.
+    announcement: !!r.announcement,
   };
 };
 
@@ -140,6 +147,8 @@ export const mapMember = (d) => {
     interests: r.interests || [],
     joinedAt: toDate(r.joinedAt),
     dbRole: r.role || "member",
+    // Whose invite link brought them in, when one did.
+    invitedBy: r.invitedBy || null,
   };
 };
 
@@ -217,6 +226,8 @@ export async function updateCommunity(id, updates) {
   if (updates.category != null) patch.category = updates.category;
   if (updates.tags != null) patch.tags = updates.tags;
   if (updates.avatarUrl != null) patch.avatarUrl = updates.avatarUrl;
+  if (updates.coverUrl !== undefined) patch.coverUrl = updates.coverUrl;
+  if (Array.isArray(updates.rules)) patch.rules = updates.rules.filter((r) => r?.title?.trim()).slice(0, 10);
   if (updates.postsAdminOnly != null) patch.postsAdminOnly = updates.postsAdminOnly;
   if (updates.official != null) patch.official = updates.official;
   await updateDoc(doc(db, "communities", id), patch);
@@ -261,18 +272,23 @@ export async function fetchMyJoins(uid) {
   return rows.map((r) => (typeof r === "string" ? r : r.id));
 }
 
-export async function joinCommunity(communityId, uid, name) {
+export async function joinCommunity(communityId, uid, name, invitedBy = null) {
   need();
   const memberRef = doc(db, "communities", communityId, "members", uid);
   const existing = await getDoc(memberRef);
   if (existing.exists()) return;
 
-  await setDoc(memberRef, {
+  const member = {
     uid,
     name: name || "Someone",
     role: "member",
     joinedAt: serverTimestamp(),
-  });
+  };
+  // Credit for an invite link: never yourself, and only ever an id.
+  if (typeof invitedBy === "string" && invitedBy && invitedBy !== uid && invitedBy.length <= 128) {
+    member.invitedBy = invitedBy;
+  }
+  await setDoc(memberRef, member);
 
   try {
     await updateDoc(doc(db, "communities", communityId), {
@@ -311,6 +327,76 @@ export async function setMemberRole(communityId, uid, role) {
   await updateDoc(doc(db, "communities", communityId, "members", uid), { role });
 }
 
+// ---------------------------------------------------- community requests
+//
+// Students cannot create a community directly (firestore.rules: create is
+// admin-only). Since 9 Dec 2026 they ask instead: a request lands in
+// community_requests as "pending", an Orbit admin approves it in the admin
+// tool, which creates the community with the requester as its owner, and
+// the request then carries the new community's id.
+
+export const mapCommunityRequest = (d) => {
+  const r = d.data();
+  return {
+    id: d.id,
+    name: r.name || "",
+    kind: r.kind === "club" ? "club" : "community",
+    category: r.category || "",
+    desc: r.description || "",
+    rules: Array.isArray(r.rules) ? r.rules : [],
+    coverUrl: r.coverUrl || null,
+    avatarUrl: r.avatarUrl || null,
+    contact: r.contact || "",
+    note: r.note || "",
+    status: r.status || "pending",
+    reason: r.reason || "",
+    communityId: r.communityId || null,
+    createdAt: toDate(r.createdAt),
+    decidedAt: toDate(r.decidedAt),
+  };
+};
+
+export async function submitCommunityRequest({
+  requesterId, requesterName, name, kind, category, desc, rules = [], coverUrl = null, avatarUrl = null, contact = "", note = "",
+}) {
+  need();
+  const ref = await addDoc(collection(db, "community_requests"), {
+    requesterId,
+    requesterName: requesterName || "Someone",
+    name: String(name || "").trim().slice(0, 60),
+    kind: kind === "club" ? "club" : "community",
+    category: category || "",
+    description: String(desc || "").trim().slice(0, 600),
+    rules: (Array.isArray(rules) ? rules : [])
+      .filter((r) => r?.title?.trim())
+      .slice(0, 10)
+      .map((r) => ({ title: String(r.title).trim().slice(0, 80), body: String(r.body || "").trim().slice(0, 300) })),
+    coverUrl: coverUrl || null,
+    avatarUrl: avatarUrl || null,
+    contact: String(contact || "").trim().slice(0, 120),
+    note: String(note || "").trim().slice(0, 600),
+    status: "pending",
+    createdAt: serverTimestamp(),
+  });
+  return mapCommunityRequest(await getDoc(ref));
+}
+
+export function watchMyCommunityRequests(uid, cb) {
+  if (!firebaseReady || !uid) { cb([]); return () => {}; }
+  return onSnapshot(
+    query(collection(db, "community_requests"), where("requesterId", "==", uid)),
+    (snap) => cb(snap.docs.map(mapCommunityRequest)
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))),
+    (err) => { watchFailed(err); cb([]); }
+  );
+}
+
+// A pending request can be taken back by the student who sent it.
+export async function withdrawCommunityRequest(id) {
+  need();
+  await deleteDoc(doc(db, "community_requests", id));
+}
+
 
 
 
@@ -344,7 +430,7 @@ const postsRef = (communityId) =>
 const postRef = (communityId, postId) =>
   communityId ? doc(db, "communities", communityId, "posts", postId) : doc(db, "posts", postId);
 
-export async function createPost({ communityId = null, authorId, authorName, text, imageUrl = null }) {
+export async function createPost({ communityId = null, authorId, authorName, text, imageUrl = null, announcement = false }) {
   need();
 
   const base = {
@@ -357,6 +443,7 @@ export async function createPost({ communityId = null, authorId, authorName, tex
     pinned: false,
     createdAt: serverTimestamp(),
   };
+  if (communityId && announcement) base.announcement = true;
 
   const shapes = communityId
     ? [{ ...base, communityId }]

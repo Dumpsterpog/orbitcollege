@@ -135,6 +135,19 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid)).data.role == 'admin';
       }
 
+      // The owner, read from the community document itself. isCreator()
+      // reads `resource`, which inside members, posts, comments and messages
+      // is that document and not the community, so it never matched there:
+      // an owner could not promote, demote or remove a member (9 Dec 2026).
+      function ownsCommunity() {
+        return signedIn()
+          && get(/databases/$(database)/documents/communities/$(communityId)).data.get('creatorId', '') == request.auth.uid;
+      }
+      // The owner and the admins they appointed.
+      function leadsCommunity() {
+        return ownsCommunity() || isCommunityAdmin();
+      }
+
       // Nothing that identifies the community changed in this write.
       //
       // This deliberately avoids diff().affectedKeys(). joinCommunity bumps
@@ -149,6 +162,9 @@ service cloud.firestore {
       // the transforms do to the counters, these six either match the stored
       // document or they do not. get(key, default) tolerates a field that has
       // never been set, which a comparison on a missing key would not.
+      //
+      // What the page shows about it counts too (9 Dec 2026): before then a
+      // stranger could rewrite a community's description, photos or rules.
       function identityUnchanged() {
         return request.resource.data.get('name', '')       == resource.data.get('name', '')
           && request.resource.data.get('handle', '')       == resource.data.get('handle', '')
@@ -156,7 +172,11 @@ service cloud.firestore {
           && request.resource.data.get('category', '')     == resource.data.get('category', '')
           && request.resource.data.get('official', false)  == resource.data.get('official', false)
           && request.resource.data.get('postsAdminOnly', false)
-             == resource.data.get('postsAdminOnly', false);
+             == resource.data.get('postsAdminOnly', false)
+          && request.resource.data.get('description', '') == resource.data.get('description', '')
+          && request.resource.data.get('avatarUrl', null)  == resource.data.get('avatarUrl', null)
+          && request.resource.data.get('coverUrl', null)   == resource.data.get('coverUrl', null)
+          && request.resource.data.get('rules', [])        == resource.data.get('rules', []);
       }
 
       allow read: if true;
@@ -210,11 +230,21 @@ service cloud.firestore {
 
       match /members/{memberId} {
         allow read: if true;
-        // You add and remove yourself. Nobody adds you to anything.
-        allow create: if isSelf(memberId);
-        allow delete: if isSelf(memberId) || isCreator() || isAdmin();
-        // Only the community's creator promotes or demotes.
-        allow update: if isCreator() || isAdmin();
+        // You add and remove yourself. Nobody adds you to anything, and you
+        // join as a member: only the owner's own row may say admin (it is
+        // written as the community is created). Before 9 Dec 2026 anyone could
+        // join any community with role "admin". invitedBy credits an invite
+        // link and can never be yourself. An Orbit admin approving a request
+        // writes the requester's row.
+        allow create: if (isSelf(memberId)
+            && (request.resource.data.get('role', 'member') == 'member' || ownsCommunity())
+            && (!('invitedBy' in request.resource.data)
+                || (request.resource.data.invitedBy is string
+                    && request.resource.data.invitedBy != request.auth.uid)))
+          || isAdmin();
+        allow delete: if isSelf(memberId) || ownsCommunity() || isAdmin();
+        // Only the community's owner promotes or demotes.
+        allow update: if ownsCommunity() || isAdmin();
       }
 
       match /posts/{postId} {
@@ -223,16 +253,22 @@ service cloud.firestore {
         // the original author's id, and the author need not be a member any
         // more. noExplicit is waived for exactly that case -- the queue exists
         // so a person can approve what the word list would refuse.
+        // An announcement goes to everyone in the community, so only its
+        // leaders can post one.
         allow create: if (signedIn() && notSuspended()
             && request.resource.data.authorId == request.auth.uid
             && isMember()
+            && (request.resource.data.get('announcement', false) == false || leadsCommunity())
             && noInviteLinks(request.resource.data.get('text', ''))
             && noExplicit(request.resource.data.get('text', '')))
           || (isAdmin() && noInviteLinks(request.resource.data.get('text', '')));
-        // sparkCount and pinned are the only reasons a non-author updates.
-        allow update: if signedIn();
+        // sparkCount and pinned are the only reasons a non-author updates;
+        // turning a post into an announcement is for the leaders.
+        allow update: if signedIn()
+          && (request.resource.data.get('announcement', false) == resource.data.get('announcement', false)
+              || leadsCommunity() || isAdmin());
         allow delete: if (signedIn() && resource.data.authorId == request.auth.uid)
-          || isCreator() || isCommunityAdmin() || isAdmin();
+          || leadsCommunity() || isAdmin();
 
         match /sparks/{sparkUid} {
           allow read: if true;
@@ -252,7 +288,7 @@ service cloud.firestore {
             && noInviteLinks(request.resource.data.text)
             && noExplicit(request.resource.data.text);
           allow delete: if (signedIn() && resource.data.authorId == request.auth.uid)
-            || isCreator() || isCommunityAdmin() || isAdmin();
+            || leadsCommunity() || isAdmin();
         }
       }
 
@@ -264,8 +300,37 @@ service cloud.firestore {
           && isMember();
         allow update: if isMember();
         allow delete: if (signedIn() && resource.data.authorId == request.auth.uid)
-          || isCreator() || isCommunityAdmin() || isAdmin();
+          || leadsCommunity() || isAdmin();
       }
+    }
+
+    /* --------------------------------------------- community requests */
+
+    // Asking for a community (9 Dec 2026). Creating one stays admin-only;
+    // a student files a request, an Orbit admin approves it in the admin
+    // tool, which creates the community and writes the decision back here.
+    match /community_requests/{requestId} {
+      allow read: if (signedIn() && resource.data.requesterId == request.auth.uid) || isAdmin();
+      allow create: if signedIn() && notSuspended()
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.kind in ['club', 'community']
+        && request.resource.data.get('description', '') is string
+        && request.resource.data.get('description', '').size() <= 600
+        && request.resource.data.get('note', '').size() <= 600
+        && request.resource.data.get('contact', '').size() <= 120
+        && !('communityId' in request.resource.data)
+        && !('decidedAt' in request.resource.data)
+        && noInviteLinks(request.resource.data.name + ' ' + request.resource.data.get('description', ''))
+        && noExplicit(request.resource.data.name + ' ' + request.resource.data.get('description', ''));
+      // Only the admin tool decides.
+      allow update: if isAdmin();
+      // Taken back while still pending, or cleared by an admin.
+      allow delete: if (signedIn() && resource.data.requesterId == request.auth.uid
+          && resource.data.status == 'pending') || isAdmin();
     }
 
     /* --------------------------------------------------- campus posts */

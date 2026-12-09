@@ -1,15 +1,30 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useOrbit } from "../context/OrbitContext.jsx";
-import { CommunityDetail } from "../components/Community.jsx";
+import { CommunityView } from "../components/community/CommunityView.jsx";
+import { rememberInvite } from "../components/community/invite.js";
 import { EmptyState } from "../components/EmptyState.jsx";
 import { Button } from "../components/ui/Primitives.jsx";
 
+// A community's address is /c/<id>. Shared links used to be /c/<name>-<id>
+// (helpers.handleFor), which this page could not find; both work now.
+const findCommunity = (all, key) =>
+  all.find((x) => x.id === key) || all.find((x) => key.endsWith(`-${x.id}`)) || null;
+
 export default function CommunityPage() {
   const { communityId } = useParams();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const o = useOrbit();
 
-  const c = o.allGroups.find((x) => x.id === communityId);
+  const c = findCommunity(o.allGroups, communityId);
+
+  // An invite link (?ref=<uid>) is remembered for this community, so the join
+  // that follows, even after signing in, credits whoever sent it.
+  const ref = params.get("ref");
+  useEffect(() => {
+    if (c && ref && ref !== o.authUser?.id) rememberInvite(c.id, ref);
+  }, [c, ref, o.authUser?.id]);
 
   // Communities arrive from a live subscription, so a direct hit on this URL
   // renders before the list exists. That is loading, not missing.
@@ -31,7 +46,7 @@ export default function CommunityPage() {
   const eventForCommunity = o.events.find((e) => e.linkedCommunityId === c.id) || null;
 
   return (
-    <CommunityDetail
+    <CommunityView
       key={c.id}
       c={c}
       event={eventForCommunity}
@@ -40,15 +55,12 @@ export default function CommunityPage() {
       onRegisterEvent={(e) => navigate("/events/" + e.id + "/register")}
       joined={o.joinedIds.includes(c.id)}
       onJoinToggle={o.handleJoinToggle}
-      onClose={() => navigate(-1)}
+      onClose={() => (window.history.length > 1 ? navigate(-1) : navigate("/communities"))}
       onReport={() => o.setReportTarget(c.name)}
       verified={o.user.verified}
       onBlocked={o.handleBlocked}
-      sparked={o.sparkedIds.includes(c.id)}
-      onSpark={o.handleSpark}
       onUpdate={o.handleUpdateCommunity}
       onDelete={o.handleDeleteCommunity}
-      trendRank={o.topTrendingIds.includes(c.id) ? o.topTrendingIds.indexOf(c.id) + 1 : null}
       interests={o.user.interests}
       authUserId={o.authUser?.id}
       myName={o.user.name}

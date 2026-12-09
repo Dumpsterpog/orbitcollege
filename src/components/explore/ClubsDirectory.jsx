@@ -9,7 +9,8 @@ import { ScrollRow } from "../orbit/ScrollRow.jsx";
 import { ClubCard, ClubMark, JoinButton } from "../orbit/ClubCard.jsx";
 import { pairFor } from "../orbit/EventArt.jsx";
 import { compact } from "../orbit/format.js";
-import { CommunityPauseNotice } from "../CommunityPause.jsx";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, Plus } from "@phosphor-icons/react";
 
 const SCOPES = [
   { key: "all", label: "Everything" },
@@ -58,6 +59,27 @@ function ListRow({ club, joined, onOpen, onJoin }) {
         </span>
       </button>
       {onJoin && <JoinButton joined={joined} onClick={() => onJoin(club)} size="sm" />}
+    </div>
+  );
+}
+
+// Asking for a new community (9 Dec 2026): it opens the request form, and
+// the Orbit team approves it before it goes live.
+function StartCommunity({ className }) {
+  const navigate = useNavigate();
+  return (
+    <div className={cx("flex flex-col gap-5 rounded-[28px] bg-solid p-7 text-solid-ink sm:flex-row sm:items-center sm:p-9", className)}>
+      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-accent text-accent-ink"><Plus size={26} weight="bold" /></span>
+      <div className="min-w-0 flex-1">
+        <h3 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Can't find your people? Start them.</h3>
+        <p className="mt-1.5 max-w-[52ch] text-[14px] leading-relaxed opacity-75">
+          Ask for a community or register your club. The Orbit team checks every request, usually within two days, and you run it from then on.
+        </p>
+      </div>
+      <button type="button" onClick={() => navigate("/create")}
+        className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-solid-ink px-6 text-[14.5px] font-bold text-solid transition-opacity hover:opacity-90">
+        Start a community<ArrowRight size={17} weight="bold" />
+      </button>
     </div>
   );
 }
@@ -164,7 +186,7 @@ export function ClubsDirectory({ scope, setScope, clubs, communities, onOpen, jo
               {alpha.map((c) => <ListRow key={c.id} club={c} joined={joinedIds.includes(c.id)} onOpen={onOpen} onJoin={onJoin} />)}
             </div>
           )}
-          <CommunityPauseNotice className="mt-10 max-w-xl" />
+          <StartCommunity className="mt-12" />
         </section>
       </div>
     </Screen>
