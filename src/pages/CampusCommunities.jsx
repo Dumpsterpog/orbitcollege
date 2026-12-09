@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useCarouselWheel } from "./useCarouselWheel.js";
 import { ChevronLeft, ChevronRight, MessageCircle, Star } from "lucide-react";
 import "./campus-communities.css";
 
@@ -48,10 +49,12 @@ function CommunityCard({ title, image, message, label, dark }) {
 export default function CampusCommunities() {
   const [selection, setSelection] = useState({ active: 2, previous: 2 });
   const drag = useRef(null);
+  const viewport = useRef(null);
 
-  function move(direction) {
+  const move = useCallback((direction) => {
     setSelection(({ active }) => ({ active: (active + direction + slides.length) % slides.length, previous: active }));
-  }
+  }, []);
+  useCarouselWheel(viewport, move);
 
   function startDrag(event) {
     if (!event.isPrimary || event.button !== 0) return;
@@ -88,6 +91,7 @@ export default function CampusCommunities() {
       <div
         className="orbit-communities-viewport"
         id="orbit-communities-cards"
+        ref={viewport}
         onPointerDown={startDrag}
         onPointerMove={updateDrag}
         onPointerUp={endDrag}

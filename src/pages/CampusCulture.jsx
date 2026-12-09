@@ -3,15 +3,15 @@ import "./campus-culture.css";
 
 const scenes = [
   { title: "Campus Fests", category: "Music & culture", detail: "Big nights on campus", image: "/landing/culture/campus-fests.webp" },
-  { title: "Student Clubs", category: "Clubs & communities", detail: "Meet people who share your interests", image: "/landing/culture/student-clubs.webp" },
-  { title: "Tech & Design", category: "Workshops & hackathons", detail: "Build something together", image: "/landing/culture/tech-and-design.webp" },
-  { title: "Live Music", category: "Music on campus", detail: "Find your next gig", image: "/landing/culture/live-music.webp" },
-  { title: "Creative Workshops", category: "Arts & making", detail: "Try a new craft with friends", image: "/landing/culture/creative-workshops.webp" },
-  { title: "Campus Sports", category: "Sports & outdoors", detail: "Find a team or join a game", image: "/landing/culture/campus-sports.webp" },
-  { title: "Weekend Rides", category: "Outdoor plans", detail: "Get out and explore together", image: "/seed/cycling.jpg" },
-  { title: "Campus Hangouts", category: "Campus life", detail: "Make plans between classes", image: "/seed/coffee.jpg" },
-  { title: "Student Life", category: "Student communities", detail: "Find your corner of campus", image: "/landing/culture/student-life.webp" },
-  { title: "Game Nights", category: "Casual meetups", detail: "Bring your friends or meet new ones", image: "/landing/culture/game-nights.webp" },
+  { title: "Student Communities", category: "Clubs & communities", detail: "Meet people who share your interests", image: "/landing/culture/student-communities.webp" },
+  { title: "Tech Community", category: "Workshops & hackathons", detail: "Build something together", image: "/landing/culture/tech-community.webp" },
+  { title: "Live Event", category: "Music on campus", detail: "Find your next gig", image: "/landing/culture/live-music.webp" },
+  { title: "Creative Community", category: "Arts & making", detail: "Try a new craft with friends", image: "/landing/culture/creative-community.webp" },
+  { title: "Sports Community", category: "Sports & outdoors", detail: "Find a team or join a game", image: "/landing/culture/sports-community.webp" },
+  { title: "Jaipur Fun", category: "Outdoor plans", detail: "Get out and explore together", image: "/landing/culture/jaipur-fun.webp" },
+  { title: "LocaliTea", category: "Campus life", detail: "Make plans between classes", image: "/landing/culture/localitea.webp" },
+  { title: "Student Life", category: "Student communities", detail: "Find your corner of campus", image: "/landing/culture/student-life-lecture.webp" },
+  { title: "Fun on Campus", category: "Casual meetups", detail: "Bring your friends or meet new ones", image: "/landing/culture/game-nights.webp" },
   { title: "Around MUJ", category: "Manipal University Jaipur", detail: "See what’s happening on campus", image: "/muj.jpg" },
 ];
 
