@@ -1,6 +1,7 @@
 .orbit-nav-header {
   --nav-top: clamp(20px, 2.1vw, 40px);
-  --nav-height: clamp(74px, 5.48vw, 104px);
+  --nav-height: clamp(66px, 4.9vw, 92px);
+  --nav-pill-width: min(100% - 48px, max(1080px, 71.5vw), 1360px);
   --nav-gutter: clamp(24px, 2.05vw, 39px);
   position: fixed;
   z-index: 10;
@@ -12,13 +13,13 @@
 }
 
 .orbit-nav-header[data-hidden] {
-  transform: translateY(calc(-100% - var(--nav-top) - 4px));
+  transform: translateY(calc(-1 * (var(--nav-height) + var(--nav-top) + 4px)));
 }
 
 /* ---- the pill ---- */
 .orbit-nav {
   position: relative;
-  width: min(100% - 64px, max(970px, 64.15vw), 1220px);
+  width: var(--nav-pill-width);
   height: var(--nav-height);
   overflow: hidden;
   pointer-events: auto;
@@ -32,14 +33,14 @@
   transition: width 420ms cubic-bezier(.22, 1, .36, 1),
               height 420ms cubic-bezier(.22, 1, .36, 1),
               border-radius 360ms cubic-bezier(.22, 1, .36, 1),
-              box-shadow 300ms, border-color 300ms;
+              background-color 240ms ease, box-shadow 300ms, border-color 300ms;
 }
 
-.orbit-nav:where(:not([data-glass], [data-open], [data-drawer])):has(:where(.orbit-nav-lens[data-renderer="webgl"])) {
+.orbit-nav:where(:not([data-glass], [data-open], [data-drawer], [data-collapsing])):has(:where(.orbit-nav-lens[data-renderer="webgl"])) {
   background-color: rgb(250 251 255 / 37%);
 }
 
-.orbit-nav:where([data-live-refraction]:not([data-glass], [data-open], [data-drawer])) {
+.orbit-nav:where([data-live-refraction]:not([data-glass], [data-open], [data-drawer], [data-collapsing])) {
   backdrop-filter: var(--orbit-live-refraction) saturate(120%);
 }
 
@@ -64,13 +65,11 @@
   visibility: hidden;
 }
 
-.orbit-nav:not([data-open], [data-drawer]) .orbit-nav-lens { display: block; }
+.orbit-nav:not([data-open], [data-drawer], [data-collapsing]) .orbit-nav-lens { display: block; }
 .orbit-nav-lens[data-renderer="webgl"] { visibility: visible; }
 
 .orbit-nav:is([data-open], [data-drawer]) {
   background-color: rgb(249 249 247 / 94%);
-  -webkit-backdrop-filter: blur(24px) saturate(115%);
-  backdrop-filter: blur(24px) saturate(115%);
 }
 
 .orbit-nav[data-glass]:is([data-open], [data-drawer]) {
@@ -273,7 +272,7 @@
 /* ---- open (desktop) ---- */
 @media (min-width: 801px) {
   .orbit-nav[data-open] {
-    width: min(100% - 64px, max(920px, 84.64vw), 1608px);
+    width: min(100% - 48px, max(var(--nav-pill-width), 84.64vw), 1608px);
     height: min(clamp(416px, 30.74vw, 584px), 100svh - var(--nav-top) - 12px);
     overflow-y: auto;
     border-radius: 21px;
@@ -293,19 +292,18 @@
 
 /* ---- phones: menu button + one scrolling list ---- */
 @media (max-width: 800px) {
-  .orbit-nav-header { top: 16px; }
-  .orbit-nav { width: calc(100% - 28px); height: 66px; }
-  .orbit-nav-row { height: 64px; padding: 0 10px 0 16px; }
+  .orbit-nav-header { --nav-top: 16px; --nav-height: 60px; --nav-pill-width: calc(100% - 20px); }
+  .orbit-nav-row { padding: 0 10px 0 16px; }
   .orbit-nav-mark { width: 34px; height: 34px; }
   .orbit-nav-labels, .orbit-nav-panels, .orbit-nav-actions .is-light { display: none; }
   .orbit-nav-actions { gap: 8px; }
-  .orbit-nav .orbit-landing-button { min-height: 43px; }
+  .orbit-nav .orbit-landing-button { min-height: 44px; }
 
   .orbit-nav-toggle {
     display: grid;
     place-items: center;
-    width: 43px;
-    height: 43px;
+    width: 44px;
+    height: 44px;
     border: 0;
     border-radius: 50%;
     background: #fdfdfb;
