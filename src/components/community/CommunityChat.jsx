@@ -6,7 +6,7 @@ import * as db from "../../lib/db.js";
 
 // The community's live chat. Members only (the rules keep it that way): a
 // visitor sees why it is empty rather than an empty box.
-export function CommunityChat({ c, event, joined, messages, authUserId, myName, leader, onPin, onDelete, onJoin }) {
+export function CommunityChat({ c, event, joined, requested = false, messages, authUserId, myName, leader, onPin, onDelete, onJoin }) {
   const [draft, setDraft] = useState("");
   const [stickersOpen, setStickersOpen] = useState(false);
   const [stickers, setStickers] = useState(null);
@@ -56,11 +56,16 @@ export function CommunityChat({ c, event, joined, messages, authUserId, myName, 
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-bg-sunken text-ink-2"><ChatCircle size={26} /></span>
           <p className="mt-4 font-display text-[22px] font-bold text-ink">The chat is for members</p>
           <p className="mx-auto mt-2 max-w-[36ch] text-[14px] leading-relaxed text-ink-2">
-            {event ? "Register for the event and the chat opens to you." : `Join ${c.name} to read and send messages.`}
+            {event ? "Register for the event and the chat opens to you."
+              : requested ? `You've asked to join. The chat opens once a leader of ${c.name} lets you in.`
+                : c.privacy === "private" ? `${c.name} is private. Ask to join and a leader will let you in.`
+                  : `Join ${c.name} to read and send messages.`}
           </p>
           {!event && (
             <button type="button" onClick={onJoin}
-              className="mt-5 h-11 rounded-full bg-solid px-6 text-[14px] font-bold text-solid-ink transition-colors hover:bg-solid-press">Join to chat</button>
+              className="mt-5 h-11 rounded-full bg-solid px-6 text-[14px] font-bold text-solid-ink transition-colors hover:bg-solid-press">
+              {requested ? "Take the request back" : c.privacy === "private" ? "Ask to join" : "Join to chat"}
+            </button>
           )}
         </div>
       </div>
@@ -123,7 +128,7 @@ export function CommunityChat({ c, event, joined, messages, authUserId, myName, 
             <p className="text-[12px] font-semibold text-ink-2">Stickers</p>
             <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold text-ink">
               <Camera size={14} />{uploading ? "Adding…" : "Add one"}
-              <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => addSticker(e.target.files?.[0])} />
+              <input type="file" accept="image/*,.heic,.heif" className="hidden" disabled={uploading} onChange={(e) => addSticker(e.target.files?.[0])} />
             </label>
           </div>
           {stickers === null ? <p className="py-3 text-center text-[12px] text-ink-3">Loading…</p>

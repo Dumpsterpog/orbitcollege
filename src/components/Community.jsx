@@ -114,7 +114,7 @@ export function CommunitySettings({ c, onSave, onDelete, onClose }) {
             <span className="text-xs font-medium text-ink-2 inline-flex items-center gap-1.5">
               <Icon name="photo_camera" size={13} className="text-c-teal" />{avatarPreview ? "Change image" : "Upload image"}
             </span>
-            <input type="file" accept="image/*" className="hidden" onChange={pickAvatar} />
+            <input type="file" accept="image/*,.heic,.heif" className="hidden" onChange={pickAvatar} />
           </label>
           {avatarError && <p className="text-2xs text-danger mt-2">{avatarError}</p>}
         </div>
@@ -850,7 +850,7 @@ export function CommunityDetail({ c, joined, onJoinToggle, onClose, onReport, ve
                   <label className="text-[11px] text-ink font-medium flex items-center gap-1 cursor-pointer">
                     {uploadingSticker ? <Icon name="progress_activity" size={11} className="animate-spin text-ink-2" /> : <Icon name="photo_camera" size={11} className="text-c-teal" />}
                     Add one
-                    <input type="file" accept="image/*" className="hidden" disabled={uploadingSticker} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadSticker(f); }} />
+                    <input type="file" accept="image/*,.heic,.heif" className="hidden" disabled={uploadingSticker} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadSticker(f); }} />
                   </label>
                 </div>
                 {!stickersLoaded ? (
@@ -941,7 +941,7 @@ export function CommunityDetail({ c, joined, onJoinToggle, onClose, onReport, ve
                     className="inline-grid place-items-center w-9 h-9 rounded-full shrink-0 cursor-pointer text-c-teal hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors"
                   >
                     <Icon name="photo_camera" size={20} />
-                    <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                    <input type="file" accept="image/*,.heic,.heif" className="hidden" onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
                       setPostImageFile(file);

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import * as db from "../../lib/db.js";
-import { Switch } from "../ui/Primitives.jsx";
 import { Sheet, SoftButton, SolidButton } from "./Sheet.jsx";
-import { CategoryPicker, FIELD, FieldLabel, PhotoPicker, RulesEditor } from "./communityForm.jsx";
+import { AccessPicker, CategoryPicker, FIELD, FieldLabel, PhotoPicker, RulesEditor } from "./communityForm.jsx";
 
 // The owner's and admins' settings for a community. Deleting it is the
 // owner's alone (the rules hold that too).
@@ -14,6 +13,7 @@ export function ManageSheet({ c, uid, owner, onSave, onDelete, onClose }) {
   const [cover, setCover] = useState(c.coverUrl ? { url: c.coverUrl } : null);
   const [avatar, setAvatar] = useState(c.avatarUrl ? { url: c.avatarUrl } : null);
   const [leadersOnly, setLeadersOnly] = useState(!!c.postsAdminOnly);
+  const [privacy, setPrivacy] = useState(c.privacy === "private" ? "private" : "public");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -24,7 +24,7 @@ export function ManageSheet({ c, uid, owner, onSave, onDelete, onClose }) {
     try {
       const updates = {
         desc: desc.trim() || "No description yet.",
-        category, tags: [category], postsAdminOnly: leadersOnly,
+        category, tags: [category], postsAdminOnly: leadersOnly, privacy,
         rules: rules.filter((r) => r.title?.trim()).map((r) => ({ title: r.title.trim(), body: (r.body || "").trim() })),
       };
       // Renaming is the owner's: the rules treat the name as part of what
@@ -69,12 +69,14 @@ export function ManageSheet({ c, uid, owner, onSave, onDelete, onClose }) {
           <FieldLabel hint="Shown on the page, in order.">Rules</FieldLabel>
           <RulesEditor rules={rules} onChange={setRules} />
         </div>
-        <div className="flex items-center gap-4 rounded-2xl bg-bg-sunken px-4 py-3.5">
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold text-ink">Only leaders post</p>
-            <p className="mt-0.5 text-[12.5px] text-ink-2">For announcement-only clubs. The chat stays open to every member.</p>
-          </div>
-          <Switch label="Only leaders post" checked={leadersOnly} onChange={setLeadersOnly} />
+        <div className="border-t border-line pt-5">
+          <AccessPicker privacy={privacy} onPrivacy={setPrivacy} leadersOnly={leadersOnly} onLeadersOnly={setLeadersOnly} />
+          {privacy === "private" && c.privacy !== "private" && (
+            <p className="mt-3 text-[12.5px] leading-relaxed text-ink-2">Everyone already in stays in. From now on, new people ask and you let them in from the Members tab.</p>
+          )}
+          {privacy === "public" && c.privacy === "private" && (
+            <p className="mt-3 text-[12.5px] leading-relaxed text-ink-2">Anyone will be able to join with one tap. People who already asked can still be let in from the Members tab.</p>
+          )}
         </div>
         {owner && (
           <div className="border-t border-line pt-5">

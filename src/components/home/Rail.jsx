@@ -2,6 +2,8 @@ import { CATEGORIES } from "../../data/constants.js";
 import { Icon, cx } from "../ui/Primitives.jsx";
 import { Img } from "../ui/Img.jsx";
 import { EventAvailability } from "../events/EventAvailability.jsx";
+import { useOrbitOptional } from "../../context/OrbitContext.jsx";
+import { joinState } from "../community/joinLabel.js";
 
 
 const compact = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`);
@@ -130,6 +132,7 @@ export function UpcomingEvents({ events, registeredIds, onOpen, onAll }) {
 
 
 export function CommunitiesForYou({ communities, joinedIds, onOpen, onJoin, onAll }) {
+  const o = useOrbitOptional();
   if (!communities.length) return null;
 
   return (
@@ -137,7 +140,8 @@ export function CommunitiesForYou({ communities, joinedIds, onOpen, onJoin, onAl
       <div className="flex flex-col gap-1 mt-1">
         {communities.map((c) => {
           const cat = CATEGORIES.find((x) => x.name === c.category);
-          const joined = joinedIds.includes(c.id);
+          const st = joinState(c, joinedIds, o?.requestedIds || []);
+          const joined = st.joined;
           return (
             <div key={c.id} className="flex items-center gap-3 py-2 group">
               <button onClick={() => onOpen(c)} className="grid place-items-center w-10 h-10 rounded-xl
@@ -166,7 +170,7 @@ export function CommunitiesForYou({ communities, joinedIds, onOpen, onJoin, onAl
                     : "bg-bg-sunken text-ink-2 hover:bg-accent hover:text-accent-ink"
                 )}
               >
-                {joined ? "Joined" : "Join"}
+                {st.label}
               </button>
             </div>
           );

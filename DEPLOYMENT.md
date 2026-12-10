@@ -44,9 +44,16 @@ visitors seeing a half-finished app; it does not protect data.
 
 ## Firestore indexes
 
-`firestore.indexes.json` declares six collection-group indexes and one TTL
-field override. Firestore creates single-field indexes automatically but not
-these: a `collectionGroup` query needs its scope declared explicitly.
+`firestore.indexes.json` declares seven collection-group indexes. Firestore
+creates single-field indexes automatically but not these: a
+`collectionGroup` query needs its scope declared explicitly.
+
+They are all one field, so they live under `fieldOverrides`, not `indexes`:
+the API refuses a one-field entry in `indexes` ("this index is not
+necessary"), which aborted every deploy until 10 Dec 2026. An override
+replaces the field's automatic indexes, so each one restates the three
+collection-scope defaults alongside its collection-group index; drop those
+and ordinary queries on that field stop working.
 
 Deploy them with:
 
@@ -78,7 +85,10 @@ they are not required for correctness.
 ### The TTL policy
 
 `tea_posts.expiresAt` gives Locali-Tea its 48-hour self-deletion. **TTL cannot
-be set from this file** — turn it on once, by hand:
+be set from this file** — the project is on the free Spark plan, TTL needs
+billing, and the API answers 403 "billing disabled", which aborts the whole
+index deploy. The entry was removed on 10 Dec 2026 for that reason. On Blaze,
+turn it on once, by hand:
 
 > Firebase Console → Firestore → Time-to-live → Create policy
 > Collection group `tea_posts`, timestamp field `expiresAt`

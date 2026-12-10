@@ -6,6 +6,11 @@ export function OrbitProvider({ value, children }) {
   return <OrbitContext.Provider value={value}>{children}</OrbitContext.Provider>;
 }
 
+// For pieces that also render outside the layout (previews): null there.
+export function useOrbitOptional() {
+  return useContext(OrbitContext);
+}
+
 export function useOrbit() {
   const ctx = useContext(OrbitContext);
   if (!ctx) {

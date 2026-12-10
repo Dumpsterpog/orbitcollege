@@ -178,7 +178,7 @@ export function EventRegisterScreen({
 
   const attachProof = async (file) => {
     if (!file) return;
-    if (!file.type?.startsWith("image/")) { setError("That file is not an image."); return; }
+    if (file.type && !file.type.startsWith("image/")) { setError("That file is not an image."); return; }
     if (file.size > 12 * 1024 * 1024) { setError("That screenshot is enormous. Crop it and try again."); return; }
     setError("");
     setShrinking(true);
@@ -691,7 +691,7 @@ export function EventRegisterScreen({
                         <span className="text-2xs font-semibold">{shrinking ? "Reading" : "Attach"}</span>
                       </span>
                     )}
-                    <input type="file" accept="image/*" className="hidden"
+                    <input type="file" accept="image/*,.heic,.heif" className="hidden"
                            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; attachProof(f); }} />
                   </label>
 
@@ -768,7 +768,7 @@ export function EventRegisterScreen({
                       {proofData
                         ? <img src={proofData} alt="Payment screenshot" className="w-full h-full object-cover" />
                         : <Icon name={shrinking ? "hourglass_empty" : "photo_camera"} size={18} className="text-ink-3" />}
-                      <input type="file" accept="image/*" className="hidden"
+                      <input type="file" accept="image/*,.heic,.heif" className="hidden"
                              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; attachProof(f); }} />
                     </label>
                     <Button

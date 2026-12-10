@@ -161,7 +161,7 @@ export function CreateCommunity({ onCreate, onClose, verified, onBlocked, onVeri
                       text-xs font-semibold bg-bg-sunken text-ink hover:opacity-80 transition-opacity">
                       <Icon name="photo_camera" size={16} className="text-c-teal" />
                       {avatarPreview ? "Replace" : "Upload"}
-                      <input type="file" accept="image/*" className="hidden" onChange={pickAvatar} />
+                      <input type="file" accept="image/*,.heic,.heif" className="hidden" onChange={pickAvatar} />
                     </label>
                     {avatarPreview && (
                       <Button type="button" variant="ghost" size="sm"

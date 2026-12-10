@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, CalendarBlank, Check, Flag, GearSix, MapPin, Plus, SealCheck, UserPlus,
+  ArrowLeft, CalendarBlank, Check, Clock, Flag, GearSix, LockSimple, MapPin, Plus, SealCheck, UserPlus,
 } from "@phosphor-icons/react";
 import * as db from "../../lib/db.js";
 import { classifyPost } from "../../lib/moderation.js";
@@ -16,6 +16,7 @@ import { CommunityMembers } from "./CommunityMembers.jsx";
 import { CommunityAside, growthSteps } from "./CommunityAside.jsx";
 import { InviteSheet } from "./InviteSheet.jsx";
 import { ManageSheet } from "./ManageSheet.jsx";
+import { JoinRequests } from "./JoinRequests.jsx";
 import { hasShared, inviteLink } from "./invite.js";
 import { roleOf, SolidButton } from "./Sheet.jsx";
 
@@ -49,12 +50,17 @@ function GlassButton({ children, className, ...rest }) {
   );
 }
 
-function JoinHero({ joined, onClick }) {
+// Join, or for a private community ask to join (and, once asked, take it back).
+function JoinHero({ joined, requested, isPrivate, onClick }) {
+  const soft = joined || requested;
+  const label = joined ? "Joined" : requested ? "Requested" : isPrivate ? "Ask to join" : "Join";
+  const Icon = joined ? Check : requested ? Clock : isPrivate ? LockSimple : Plus;
   return (
-    <button type="button" onClick={onClick} aria-pressed={joined}
+    <button type="button" onClick={onClick} aria-pressed={joined || requested}
+      title={requested ? "Waiting for a leader to let you in. Tap to take the request back." : undefined}
       className={cx("inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-bold transition-colors",
-        joined ? "bg-white/20 text-white backdrop-blur-md hover:bg-white/30" : "bg-white text-[#111113] hover:bg-white/90")}>
-      {joined ? <Check size={16} weight="bold" /> : <Plus size={16} weight="bold" />}{joined ? "Joined" : "Join"}
+        soft ? "bg-white/20 text-white backdrop-blur-md hover:bg-white/30" : "bg-white text-[#111113] hover:bg-white/90")}>
+      <Icon size={16} weight="bold" />{label}
     </button>
   );
 }
@@ -91,7 +97,7 @@ function EventCard({ event, passState, onRegister }) {
 }
 
 export function CommunityView({
-  c, joined, onJoinToggle, onClose, onReport, verified, onBlocked, onUpdate, onDelete, interests = [],
+  c, joined, requested = false, onJoinToggle, onClose, onReport, verified, onBlocked, onUpdate, onDelete, interests = [],
   authUserId, myName, event = null, registered = false, pass = null, onRegisterEvent,
 }) {
   const [tab, setTab] = useState("posts");
@@ -104,7 +110,9 @@ export function CommunityView({
   const [inviteOpen, setInviteOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [shared, setShared] = useState(() => hasShared(c.id));
+  const [joinRequests, setJoinRequests] = useState([]);
   const composerRef = useRef(null);
+  const isPrivate = c.privacy === "private";
 
   useEffect(() => {
     const stopPosts = db.watchCommunityPosts(c.id, setPosts);
@@ -121,6 +129,22 @@ export function CommunityView({
   const myRow = members.find((m) => m.userId === authUserId);
   const leader = owner || myRow?.dbRole === "admin";
   const canPost = !c.postsAdminOnly || leader;
+  // A private community's posts are for its members (and its leaders).
+  const closed = isPrivate && !joined && !leader;
+
+  // Leaders see who is asking to join. Read only by them; the rules refuse
+  // anyone else.
+  useEffect(() => (leader ? db.watchJoinRequests(c.id, setJoinRequests) : (setJoinRequests([]), undefined)), [leader, c.id]);
+  const approveRequest = async (r) => {
+    try {
+      await db.approveJoinRequest(c.id, r);
+      setMembers((ms) => [...ms, { userId: r.userId, name: r.name, interests: [], joinedAt: new Date(), dbRole: "member", invitedBy: r.invitedBy }]);
+      say(`${r.name} is in`);
+    } catch (err) { console.error("[orbit] approve join failed", err); say("That did not work. Try again."); }
+  };
+  const declineRequest = async (r) => {
+    try { await db.declineJoinRequest(c.id, r.userId); } catch { say("That did not work. Try again."); }
+  };
   const total = Math.max(members.length, c.members || 0);
   const leaders = members.filter((m) => roleOf(m, c) !== "Member");
   const roleFor = (uid) => (uid === c.creatorId ? "Owner" : members.find((m) => m.userId === uid)?.dbRole === "admin" ? "Admin" : "Member");
@@ -252,6 +276,7 @@ export function CommunityView({
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/75">
                   <span>{kind}</span>
+                  {isPrivate && <span className="inline-flex items-center gap-1"><LockSimple size={12} weight="bold" />Private</span>}
                   {live && <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-white"><span className="h-2 w-2 rounded-full bg-accent animate-blink" />Active now</span>}
                 </p>
                 <h1 className="mt-1.5 flex items-center gap-2.5 font-display text-[38px] font-bold leading-[0.95] tracking-[-0.035em] text-white sm:text-[56px]">
@@ -271,7 +296,7 @@ export function CommunityView({
                   className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[14px] font-bold text-[#111113] hover:bg-white/90">
                   {passState === "ready" ? "Your pass" : passState === "none" ? "Register" : "Registration"}
                 </button>
-              ) : <JoinHero joined={joined} onClick={toggleJoin} />}
+              ) : <JoinHero joined={joined} requested={requested} isPrivate={isPrivate} onClick={toggleJoin} />}
               <GlassButton onClick={openInvite}><UserPlus size={17} weight="bold" />Invite</GlassButton>
             </div>
           </div>
@@ -307,6 +332,10 @@ export function CommunityView({
                     tab === t.key ? "bg-bg-raised text-ink shadow-[0_1px_3px_rgb(0_0_0/0.08)]" : "text-ink-2 hover:text-ink")}>
                   {t.label}
                   {t.key === "members" && <span className="ml-1.5 text-[12px] opacity-60 tabular">{compact(total)}</span>}
+                  {t.key === "members" && leader && joinRequests.length > 0 && (
+                    <span className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-white tabular"
+                      aria-label={`${joinRequests.length} asking to join`}>{joinRequests.length}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -314,13 +343,16 @@ export function CommunityView({
             {event && <div className="mb-5"><EventCard event={event} passState={passState} onRegister={() => onRegisterEvent?.(event)} /></div>}
 
             {tab === "posts" && (
-              <CommunityPosts c={c} event={event} posts={posts} joined={joined} canPost={canPost} leader={leader} roleFor={roleFor}
+              <CommunityPosts c={c} event={event} posts={closed ? [] : posts} closed={closed} requested={requested} joined={joined} canPost={canPost} leader={leader} roleFor={roleFor}
                 sparkIds={sparkIds} onSpark={toggleSpark} onShare={sharePost} onPin={togglePin} onDelete={deletePost}
                 onPost={post} posting={posting} authUserId={authUserId} myName={myName} onBlocked={onBlocked} onJoin={toggleJoin} composerRef={composerRef} />
             )}
             {tab === "chat" && (
-              <CommunityChat c={c} event={event} joined={joined} messages={messages} authUserId={authUserId} myName={myName}
+              <CommunityChat c={c} event={event} joined={joined} requested={requested} messages={messages} authUserId={authUserId} myName={myName}
                 leader={leader} onPin={togglePinMessage} onDelete={deleteMessage} onJoin={toggleJoin} />
+            )}
+            {tab === "members" && leader && (isPrivate || joinRequests.length > 0) && (
+              <div className="mb-4"><JoinRequests c={c} requests={joinRequests} onApprove={approveRequest} onDecline={declineRequest} /></div>
             )}
             {tab === "members" && (
               <CommunityMembers c={c} members={members} total={total} owner={owner} authUserId={authUserId} interests={interests}

@@ -148,6 +148,18 @@ service cloud.firestore {
         return ownsCommunity() || isCommunityAdmin();
       }
 
+      // Private communities (10 Dec 2026): joining one takes a request that a
+      // leader approves. Absent means public, which is every community made
+      // before then.
+      function isPrivate() {
+        return get(/databases/$(database)/documents/communities/$(communityId)).data.get('privacy', 'public') == 'private';
+      }
+      // "Only leaders post", set in the community's settings. Before 10 Dec
+      // 2026 it was a switch the app honoured and the rules did not.
+      function postsLocked() {
+        return get(/databases/$(database)/documents/communities/$(communityId)).data.get('postsAdminOnly', false) == true;
+      }
+
       // Nothing that identifies the community changed in this write.
       //
       // This deliberately avoids diff().affectedKeys(). joinCommunity bumps
@@ -173,6 +185,8 @@ service cloud.firestore {
           && request.resource.data.get('official', false)  == resource.data.get('official', false)
           && request.resource.data.get('postsAdminOnly', false)
              == resource.data.get('postsAdminOnly', false)
+          && request.resource.data.get('privacy', 'public')
+             == resource.data.get('privacy', 'public')
           && request.resource.data.get('description', '') == resource.data.get('description', '')
           && request.resource.data.get('avatarUrl', null)  == resource.data.get('avatarUrl', null)
           && request.resource.data.get('coverUrl', null)   == resource.data.get('coverUrl', null)
@@ -236,15 +250,43 @@ service cloud.firestore {
         // join any community with role "admin". invitedBy credits an invite
         // link and can never be yourself. An Orbit admin approving a request
         // writes the requester's row.
+        //
+        // A private community cannot be joined this way (10 Dec 2026): the
+        // student files a join request, and a leader approving it writes the
+        // member row, which the second clause allows only while that
+        // request exists and only as a plain member.
         allow create: if (isSelf(memberId)
             && (request.resource.data.get('role', 'member') == 'member' || ownsCommunity())
+            && (!isPrivate() || ownsCommunity())
             && (!('invitedBy' in request.resource.data)
                 || (request.resource.data.invitedBy is string
                     && request.resource.data.invitedBy != request.auth.uid)))
+          || (leadsCommunity() && !isSelf(memberId)
+            && request.resource.data.get('role', 'member') == 'member'
+            && request.resource.data.get('uid', '') == memberId
+            && exists(/databases/$(database)/documents/communities/$(communityId)/joinRequests/$(memberId)))
           || isAdmin();
         allow delete: if isSelf(memberId) || ownsCommunity() || isAdmin();
         // Only the community's owner promotes or demotes.
         allow update: if ownsCommunity() || isAdmin();
+      }
+
+      // Asking to join a private community. One per student, keyed by their
+      // uid; the student or a leader removes it (approved or declined).
+      match /joinRequests/{requestUid} {
+        allow read: if isSelf(requestUid) || leadsCommunity() || isAdmin();
+        allow create: if isSelf(requestUid) && notSuspended()
+          && isPrivate() && !isMember()
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'invitedBy', 'note', 'createdAt'])
+          && request.resource.data.uid == requestUid
+          && request.resource.data.get('name', '') is string
+          && request.resource.data.get('name', '').size() <= 80
+          && request.resource.data.get('note', '') is string
+          && request.resource.data.get('note', '').size() <= 300
+          && (!('invitedBy' in request.resource.data)
+              || (request.resource.data.invitedBy is string
+                  && request.resource.data.invitedBy != request.auth.uid));
+        allow delete: if isSelf(requestUid) || leadsCommunity() || isAdmin();
       }
 
       match /posts/{postId} {
@@ -258,6 +300,7 @@ service cloud.firestore {
         allow create: if (signedIn() && notSuspended()
             && request.resource.data.authorId == request.auth.uid
             && isMember()
+            && (!postsLocked() || leadsCommunity())
             && (request.resource.data.get('announcement', false) == false || leadsCommunity())
             && noInviteLinks(request.resource.data.get('text', ''))
             && noExplicit(request.resource.data.get('text', '')))
@@ -318,6 +361,8 @@ service cloud.firestore {
         && request.resource.data.name.size() >= 3
         && request.resource.data.name.size() <= 60
         && request.resource.data.kind in ['club', 'community']
+        && request.resource.data.get('privacy', 'public') in ['public', 'private']
+        && request.resource.data.get('postsAdminOnly', false) is bool
         && request.resource.data.get('description', '') is string
         && request.resource.data.get('description', '').size() <= 600
         && request.resource.data.get('note', '').size() <= 600
@@ -677,6 +722,10 @@ service cloud.firestore {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
     }
     match /{path=**}/reactions/{uid} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    // Your own requests to join private communities (fetchMyJoinRequests).
+    match /{path=**}/joinRequests/{uid} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
     }
 

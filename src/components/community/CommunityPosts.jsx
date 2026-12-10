@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import {
-  Camera, DotsThree, Fire, Megaphone, PushPin, ShareNetwork, Trash, X,
+  Camera, DotsThree, Fire, LockSimple, Megaphone, PushPin, ShareNetwork, Trash, X,
 } from "@phosphor-icons/react";
 import { Avatar, cx } from "../ui/Primitives.jsx";
+import { IMAGE_ACCEPT, pickPicture } from "../../lib/imageFile.js";
 import { Img } from "../ui/Img.jsx";
 import { PostComments } from "../Common.jsx";
 import { Pill, SolidButton } from "./Sheet.jsx";
@@ -18,6 +19,7 @@ function Composer({ myName, name, leader, onPost, busy, composerRef }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [announce, setAnnounce] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const can = (draft.trim() || file) && !busy;
 
   const submit = async () => {
@@ -46,14 +48,17 @@ function Composer({ myName, name, leader, onPost, busy, composerRef }) {
           )}
         </div>
       </div>
+      {photoError && <p role="alert" className="mt-2 text-[13px] text-danger">{photoError}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <label title="Add a photo"
           className="grid h-10 w-10 cursor-pointer place-items-center rounded-full text-ink-2 transition-colors hover:bg-bg-sunken hover:text-ink">
           <Camera size={20} />
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+          <input type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={async (e) => {
             const f = e.target.files?.[0];
+            e.target.value = "";
             if (!f) return;
-            setFile(f); setPreview(URL.createObjectURL(f));
+            try { const picked = await pickPicture(f); setFile(picked.file); setPreview(picked.preview); setPhotoError(""); }
+            catch (err) { setPhotoError(err.message); }
           }} />
         </label>
         {leader && (
@@ -150,7 +155,7 @@ function PostItem({ p, c, roleFor, sparked, onSpark, onShare, onPin, onDelete, l
 
 export function CommunityPosts({
   c, event, posts, joined, canPost, leader, roleFor, sparkIds, onSpark, onShare, onPin, onDelete,
-  onPost, posting, authUserId, myName, onBlocked, onJoin, composerRef,
+  onPost, posting, authUserId, myName, onBlocked, onJoin, composerRef, closed = false, requested = false,
 }) {
   const [sort, setSort] = useState("hot");
 
@@ -176,12 +181,24 @@ export function CommunityPosts({
       {!event && joined && !canPost && (
         <p className="rounded-[22px] bg-bg-sunken px-5 py-4 text-[14px] text-ink-2">Only the leaders of {c.name} post here. Chat is open to everyone in it.</p>
       )}
-      {!event && !joined && (
+      {!event && !joined && !closed && (
         <div className="flex flex-col items-start gap-3 rounded-[22px] bg-bg-raised p-5 shadow-[0_0_0_1px_rgb(var(--line))] sm:flex-row sm:items-center">
           <p className="min-w-0 flex-1 text-[14.5px] leading-relaxed text-ink-2">
             <span className="font-semibold text-ink">Join {c.name}</span> to post, chat and hear the announcements first.
           </p>
           <SolidButton onClick={onJoin} className="h-10 px-5">Join</SolidButton>
+        </div>
+      )}
+      {!event && closed && (
+        <div className="rounded-[22px] px-6 py-14 text-center shadow-[0_0_0_1px_rgb(var(--line))]">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-bg-sunken text-ink-2"><LockSimple size={24} /></span>
+          <p className="mt-4 font-display text-[22px] font-bold text-ink">{requested ? "You've asked to join" : "This community is private"}</p>
+          <p className="mx-auto mt-2 max-w-[40ch] text-[14px] leading-relaxed text-ink-2">
+            {requested
+              ? `A leader of ${c.name} will let you in. Its posts and chat open to you then.`
+              : `Its posts and chat are for members. Ask to join and a leader of ${c.name} will let you in.`}
+          </p>
+          <SolidButton onClick={onJoin} className="mx-auto mt-5 h-10 px-5">{requested ? "Take the request back" : "Ask to join"}</SolidButton>
         </div>
       )}
 
@@ -200,7 +217,7 @@ export function CommunityPosts({
         </div>
       )}
 
-      {ordered.length === 0 ? (
+      {closed ? null : ordered.length === 0 ? (
         <div className="rounded-[22px] px-6 py-14 text-center shadow-[0_0_0_1px_rgb(var(--line))]">
           <p className="font-display text-[22px] font-bold text-ink">{event ? "No announcements yet" : "Nothing posted yet"}</p>
           <p className="mx-auto mt-2 max-w-[38ch] text-[14px] leading-relaxed text-ink-2">

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Icon, Avatar, cx } from "../ui/Primitives.jsx";
+import { IMAGE_ACCEPT, pickPicture } from "../../lib/imageFile.js";
 
 
 const TYPES = [
@@ -19,6 +20,7 @@ export function Composer({ user, communities = [], onSubmit, onBlocked, canPost 
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const boxRef = useRef(null);
 
   // An object URL is a live handle into memory. Dropping the reference without
@@ -40,13 +42,18 @@ export function Composer({ user, communities = [], onSubmit, onBlocked, canPost 
     requestAnimationFrame(() => boxRef.current?.focus());
   };
 
-  const attach = (e) => {
+  // A HEIC from an iPhone is converted first (lib/imageFile.js).
+  const attach = async (e) => {
     if (!canPost) { onBlocked?.(); return; }
     const f = e.target.files?.[0];
+    e.target.value = "";
     if (!f) return;
+    let picked;
+    setPhotoError("");
+    try { picked = await pickPicture(f); } catch (err) { setPhotoError(err.message); return; }
     if (preview) URL.revokeObjectURL(preview);
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+    setFile(picked.file);
+    setPreview(picked.preview);
     setOpen(true);
   };
 
@@ -118,6 +125,8 @@ export function Composer({ user, communities = [], onSubmit, onBlocked, canPost 
         </div>
       </div>
 
+      {photoError && <p role="alert" className="mt-3 text-[13px] text-danger">{photoError}</p>}
+
       {!open && (
         <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 mt-3 sm:mt-4 overflow-x-auto no-scrollbar -mx-1 px-1">
           {TYPES.map((t) => (
@@ -158,7 +167,7 @@ export function Composer({ user, communities = [], onSubmit, onBlocked, canPost 
             text-[12.5px] font-medium text-ink-2 hover:text-ink hover:bg-bg-sunken transition-colors">
             <Icon name="image" size={17} className="text-c-green" />
             <span className="hidden sm:inline">Media</span>
-            <input type="file" accept="image/*" className="hidden" onChange={attach} />
+            <input type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={attach} />
           </label>
 
           <button

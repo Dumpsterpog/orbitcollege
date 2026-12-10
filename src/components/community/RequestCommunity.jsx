@@ -6,7 +6,7 @@ import { cx } from "../ui/Primitives.jsx";
 import { Screen } from "../ui/Layout.jsx";
 import { ClubCard } from "../orbit/ClubCard.jsx";
 import { SolidButton, SoftButton } from "./Sheet.jsx";
-import { CategoryPicker, FIELD, FieldLabel, PhotoPicker, RulesEditor } from "./communityForm.jsx";
+import { AccessPicker, CategoryPicker, FIELD, FieldLabel, PhotoPicker, RulesEditor } from "./communityForm.jsx";
 
 // Asking for a community (9 Dec 2026). Students cannot create one directly;
 // they fill this in, it goes to community_requests, and an Orbit admin
@@ -77,6 +77,8 @@ export function RequestCommunity({ uid, verified, myName, onBlocked, onBack, onO
   const [category, setCategory] = useState("");
   const [desc, setDesc] = useState("");
   const [rules, setRules] = useState([]);
+  const [privacy, setPrivacy] = useState("public");
+  const [leadersOnly, setLeadersOnly] = useState(false);
   const [cover, setCover] = useState(null);
   const [avatar, setAvatar] = useState(null);
   const [contact, setContact] = useState("");
@@ -109,6 +111,7 @@ export function RequestCommunity({ uid, verified, myName, onBlocked, onBack, onO
       const avatarUrl = avatar?.file ? (await db.uploadImage("community-avatars", avatar.file, uid, "avatar")).url : null;
       const made = await db.submitCommunityRequest({
         requesterId: uid, requesterName: myName, name, kind, category, desc, rules, coverUrl, avatarUrl, contact, note,
+        privacy, postsAdminOnly: leadersOnly,
       });
       setSent(made);
     } catch (err) {
@@ -135,7 +138,7 @@ export function RequestCommunity({ uid, verified, myName, onBlocked, onBack, onO
           </p>
           <div className="mt-7 flex flex-col justify-center gap-2 sm:flex-row">
             <SolidButton onClick={onBack}>Back to clubs</SolidButton>
-            <SoftButton onClick={() => { setSent(null); setName(""); setDesc(""); setRules([]); setCover(null); setAvatar(null); setContact(""); setNote(""); }}>Request another</SoftButton>
+            <SoftButton onClick={() => { setSent(null); setName(""); setDesc(""); setRules([]); setCover(null); setAvatar(null); setContact(""); setNote(""); setPrivacy("public"); setLeadersOnly(false); }}>Request another</SoftButton>
           </div>
         </div>
       </Screen>
@@ -195,7 +198,11 @@ export function RequestCommunity({ uid, verified, myName, onBlocked, onBack, onO
               <RulesEditor rules={rules} onChange={setRules} />
             </Step>
 
-            <Step n={5} title="For the Orbit team" hint="Only the team sees this.">
+            <Step n={5} title="Who can join and post" hint="You can change both later in its settings.">
+              <AccessPicker privacy={privacy} onPrivacy={setPrivacy} leadersOnly={leadersOnly} onLeadersOnly={setLeadersOnly} />
+            </Step>
+
+            <Step n={6} title="For the Orbit team" hint="Only the team sees this.">
               <FieldLabel htmlFor="rq-contact" hint={kind === "club" ? "The club's email, Instagram, or a coordinator's name, so we can check it's real." : "Optional: an email or Instagram if we have a question."}>
                 {kind === "club" ? "How we can check the club" : "Contact"}
               </FieldLabel>

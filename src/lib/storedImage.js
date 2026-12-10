@@ -2,6 +2,7 @@
 // a shrunken JPEG in an images document and the referrer stores "img:<id>".
 import { collection, doc, addDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db, firebaseReady } from "./firebase.js";
+import { usableImage } from "./imageFile.js";
 
 const PREFIX = "img:";
 
@@ -38,7 +39,15 @@ function render(img, edge) {
 
 // Shrink until it fits, giving up dimensions before quality: a smaller sharp
 // picture reads better than a full-size smeared one.
-export function shrinkToDataUrl(file, { maxEdge = 1400, budget = 420 * 1024 } = {}) {
+// A HEIC is turned into a JPEG first (lib/imageFile.js); a file the browser
+// cannot draw rejects with "not-an-image".
+export async function shrinkToDataUrl(file, opts = {}) {
+  let usable;
+  try { usable = await usableImage(file); } catch { throw new Error("not-an-image"); }
+  return shrinkUsable(usable, opts);
+}
+
+function shrinkUsable(file, { maxEdge = 1400, budget = 420 * 1024 } = {}) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -99,7 +108,6 @@ export async function resolveImage(src) {
 
 export async function saveImage(file, uid, kind = "photo") {
   if (!firebaseReady) throw new Error("offline");
-  if (!file?.type?.startsWith("image/")) throw new Error("not-an-image");
   const dataUrl = await shrinkToDataUrl(file, IMAGE_KINDS[kind] || IMAGE_KINDS.photo);
   const created = await addDoc(collection(db, "images"), {
     dataUrl,

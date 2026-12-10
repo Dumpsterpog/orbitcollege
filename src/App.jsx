@@ -79,6 +79,8 @@ export default function App() {
     [dataReady, liveCommunities, forceSamples]
   );
   const [joinedIds, setJoinedIds] = useState([]);
+  // Private communities this account has asked to join (db.requestToJoin).
+  const [requestedIds, setRequestedIds] = useState([]);
   const [registeredEventIds, setRegisteredEventIds] = useState([]);
   const [feedPosts, setFeedPosts] = useState([]);
   const [pendingPosts, setPendingPosts] = useState([]);
@@ -136,6 +138,7 @@ export default function App() {
   }, []);
 
   const fetchMyJoins = useCallback(async (userId) => {
+    db.fetchMyJoinRequests(userId).then(setRequestedIds).catch((e) => console.error("[orbit] fetchMyJoinRequests", e));
     try { setJoinedIds(await db.fetchMyJoins(userId)); }
     catch (e) { console.error("[orbit] fetchMyJoins", e); }
   }, []);
@@ -233,6 +236,13 @@ export default function App() {
   const allGroups = dbCommunities;
   const isTeaModerator = !!authUser && dbCommunities.some((c) => c.handle === "orbit" && c.creatorId === authUser.id);
   const joinedCommunities = useMemo(() => allGroups.filter((c) => joinedIds.includes(c.id)), [allGroups, joinedIds]);
+  // A private community's posts are for its members: kept out of everyone
+  // else's home feed. (The rules still let anyone read them; locking that
+  // down needs a field on every post the feed query can filter on.)
+  const visibleFeed = useMemo(() => {
+    const closed = new Set(allGroups.filter((c) => c.privacy === "private" && !joinedIds.includes(c.id)).map((c) => c.id));
+    return closed.size ? feedPosts.filter((p) => !p.communityId || !closed.has(p.communityId)) : feedPosts;
+  }, [feedPosts, allGroups, joinedIds]);
   const topTrendingIds = useMemo(() => (
     [...communities].sort((a, b) => communityTrendScore(b) - communityTrendScore(a)).slice(0, 3).map((c) => c.id)
   ), [communities]);
@@ -245,6 +255,26 @@ export default function App() {
   const handleJoinToggle = async (id) => {
     if (String(id).startsWith("demo-")) { showToast("That's a sample club. Real clubs appear here as they join Orbit"); return; }
     const isJoined = joinedIds.includes(id);
+    const target = dbCommunities.find((x) => x.id === id);
+
+    // A private community is asked to join, and a second tap takes the
+    // request back. A leader approving it makes you a member.
+    if (!isJoined && target?.privacy === "private") {
+      if (!authUser) { handleBlocked(); return; }
+      const asked = requestedIds.includes(id);
+      setRequestedIds((ids) => (asked ? ids.filter((x) => x !== id) : [...ids, id]));
+      showToast(asked ? "Request withdrawn" : `Request sent. A leader of ${target.name} will let you in.`);
+      try {
+        if (asked) await db.cancelJoinRequest(id, authUser.id);
+        else { await db.requestToJoin(id, authUser.id, user.name, inviteFor(id)); forgetInvite(id); }
+      } catch (err) {
+        console.error("[orbit] join request failed", err);
+        setRequestedIds((ids) => (asked ? [...ids, id] : ids.filter((x) => x !== id)));
+        showToast("Something went wrong, try again");
+      }
+      return;
+    }
+
     const delta = isJoined ? -1 : 1;
     setJoinedIds((ids) => (isJoined ? ids.filter((x) => x !== id) : [...ids, id]));
     setDbCommunities((cs) => cs.map((c) => (c.id === id ? { ...c, members: c.members + delta } : c)));
@@ -719,8 +749,8 @@ export default function App() {
     // identity
     user, authUser, verified: user.verified,
     // live data
-    communities, clubs, allGroups, dbCommunities, events, feedPosts, feedSparkIds, pendingPosts, announcements, ads, myPasses,
-    joinedIds, joinedCommunities, registeredEventIds, sparkedIds, topTrendingIds,
+    communities, clubs, allGroups, dbCommunities, events, feedPosts: visibleFeed, feedSparkIds, pendingPosts, announcements, ads, myPasses,
+    joinedIds, requestedIds, joinedCommunities, registeredEventIds, sparkedIds, topTrendingIds,
     teaPosts, myTeaVotes, myTeaReactions, myTeaPostIds, myTeaCommentIds, isTeaModerator,
     // preferences
     theme, themeMode, toggleTheme, setThemeMode, notifPrefs, setNotifPrefs,

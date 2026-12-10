@@ -63,6 +63,8 @@ export const mapCommunity = (d) => {
     cover: r.coverUrl || null,
     coverUrl: r.coverUrl || null,
     postsAdminOnly: !!r.postsAdminOnly,
+    // Private: joining takes a request a leader approves (10 Dec 2026).
+    privacy: r.privacy === "private" ? "private" : "public",
     lastActive: minutesSince(r.lastActiveAt || r.createdAt),
     createdAt: toDate(r.createdAt),
   };
@@ -172,7 +174,7 @@ export function watchCommunities(cb) {
   );
 }
 
-export async function createCommunity({ name, category, desc, tags, rules = [], creatorId, creatorLabel, official = false }) {
+export async function createCommunity({ name, category, desc, tags, rules = [], creatorId, creatorLabel, official = false, privacy = "public", postsAdminOnly = false }) {
   need();
   const ref = await addDoc(collection(db, "communities"), {
     name,
@@ -186,7 +188,8 @@ export async function createCommunity({ name, category, desc, tags, rules = [], 
     handle: slugify(name),
     avatarUrl: null,
     rules: Array.isArray(rules) ? rules.filter((r) => r?.title?.trim()) : [],
-    postsAdminOnly: false,
+    postsAdminOnly: !!postsAdminOnly,
+    privacy: privacy === "private" ? "private" : "public",
     createdAt: serverTimestamp(),
     lastActiveAt: serverTimestamp(),
   });
@@ -229,6 +232,7 @@ export async function updateCommunity(id, updates) {
   if (updates.coverUrl !== undefined) patch.coverUrl = updates.coverUrl;
   if (Array.isArray(updates.rules)) patch.rules = updates.rules.filter((r) => r?.title?.trim()).slice(0, 10);
   if (updates.postsAdminOnly != null) patch.postsAdminOnly = updates.postsAdminOnly;
+  if (updates.privacy != null) patch.privacy = updates.privacy === "private" ? "private" : "public";
   if (updates.official != null) patch.official = updates.official;
   await updateDoc(doc(db, "communities", id), patch);
 }
@@ -237,7 +241,7 @@ export async function updateCommunity(id, updates) {
 // orphans, so posts and members are removed explicitly first.
 export async function deleteCommunity(id) {
   need();
-  for (const sub of ["posts", "members", "messages"]) {
+  for (const sub of ["posts", "members", "messages", "joinRequests"]) {
     const snap = await getDocs(collection(db, "communities", id, sub));
     // 500 is the hard write cap on a batch.
     for (let i = 0; i < snap.docs.length; i += 400) {
@@ -316,6 +320,71 @@ export async function leaveCommunity(communityId, uid) {
   }
 }
 
+// ---------------------------------------------- private communities
+//
+// A private community is joined by asking (10 Dec 2026). The request is
+// communities/{id}/joinRequests/{uid}; a leader approving it writes the
+// member row (the rules allow that only while the request exists) and
+// removes the request in the same batch.
+
+export const mapJoinRequest = (d) => {
+  const r = d.data();
+  return {
+    userId: d.id,
+    name: r.name || "Someone",
+    note: r.note || "",
+    invitedBy: r.invitedBy || null,
+    createdAt: toDate(r.createdAt),
+  };
+};
+
+export async function requestToJoin(communityId, uid, name, invitedBy = null, note = "") {
+  need();
+  const req = { uid, name: String(name || "Someone").slice(0, 80), createdAt: serverTimestamp() };
+  if (typeof invitedBy === "string" && invitedBy && invitedBy !== uid && invitedBy.length <= 128) req.invitedBy = invitedBy;
+  const clean = String(note || "").trim().slice(0, 300);
+  if (clean) req.note = clean;
+  await setDoc(doc(db, "communities", communityId, "joinRequests", uid), req);
+}
+
+export async function cancelJoinRequest(communityId, uid) {
+  need();
+  await deleteDoc(doc(db, "communities", communityId, "joinRequests", uid));
+}
+
+// The communities this account has asked to join and not heard back from.
+export async function fetchMyJoinRequests(uid) {
+  if (!firebaseReady || !uid) return [];
+  const rows = await groupByUid("joinRequests", "communities", uid, (d) => d.ref.parent.parent?.id);
+  return rows.map((r) => (typeof r === "string" ? r : r.id));
+}
+
+export function watchJoinRequests(communityId, cb) {
+  if (!firebaseReady) { cb([]); return () => {}; }
+  return onSnapshot(
+    collection(db, "communities", communityId, "joinRequests"),
+    (snap) => cb(snap.docs.map(mapJoinRequest)
+      .sort((a, b) => (a.createdAt?.getTime() || 0) - (b.createdAt?.getTime() || 0))),
+    (err) => { watchFailed(err); cb([]); }
+  );
+}
+
+export async function approveJoinRequest(communityId, req) {
+  need();
+  const batch = writeBatch(db);
+  const member = { uid: req.userId, name: req.name || "Someone", role: "member", joinedAt: serverTimestamp() };
+  if (req.invitedBy && req.invitedBy !== req.userId) member.invitedBy = req.invitedBy;
+  batch.set(doc(db, "communities", communityId, "members", req.userId), member);
+  batch.delete(doc(db, "communities", communityId, "joinRequests", req.userId));
+  batch.update(doc(db, "communities", communityId), { memberCount: increment(1), lastActiveAt: serverTimestamp() });
+  await batch.commit();
+}
+
+export async function declineJoinRequest(communityId, uid) {
+  need();
+  await deleteDoc(doc(db, "communities", communityId, "joinRequests", uid));
+}
+
 export async function fetchMembers(communityId) {
   if (!firebaseReady) return [];
   const snap = await getDocs(collection(db, "communities", communityId, "members"));
@@ -348,6 +417,8 @@ export const mapCommunityRequest = (d) => {
     avatarUrl: r.avatarUrl || null,
     contact: r.contact || "",
     note: r.note || "",
+    privacy: r.privacy === "private" ? "private" : "public",
+    postsAdminOnly: !!r.postsAdminOnly,
     status: r.status || "pending",
     reason: r.reason || "",
     communityId: r.communityId || null,
@@ -358,6 +429,7 @@ export const mapCommunityRequest = (d) => {
 
 export async function submitCommunityRequest({
   requesterId, requesterName, name, kind, category, desc, rules = [], coverUrl = null, avatarUrl = null, contact = "", note = "",
+  privacy = "public", postsAdminOnly = false,
 }) {
   need();
   const ref = await addDoc(collection(db, "community_requests"), {
@@ -370,11 +442,13 @@ export async function submitCommunityRequest({
     rules: (Array.isArray(rules) ? rules : [])
       .filter((r) => r?.title?.trim())
       .slice(0, 10)
-      .map((r) => ({ title: String(r.title).trim().slice(0, 80), body: String(r.body || "").trim().slice(0, 300) })),
+      .map((r) => ({ title: String(r.title).trim().slice(0, 120), body: String(r.body || "").trim().slice(0, 1000) })),
     coverUrl: coverUrl || null,
     avatarUrl: avatarUrl || null,
     contact: String(contact || "").trim().slice(0, 120),
     note: String(note || "").trim().slice(0, 600),
+    privacy: privacy === "private" ? "private" : "public",
+    postsAdminOnly: !!postsAdminOnly,
     status: "pending",
     createdAt: serverTimestamp(),
   });
@@ -1013,7 +1087,7 @@ export async function uploadImage(folder, file, uid, kind) {
     return await saveImage(file, uid, kind || KIND_FOR_FOLDER[folder] || "photo");
   } catch (err) {
     console.error("[orbit/db] image upload failed", err);
-    if (err?.message === "not-an-image") throw new Error("That file is not an image.");
+    if (err?.message === "not-an-image") throw new Error("That picture could not be opened. Try a JPEG or PNG.");
     if (err?.message === "image-too-large") throw new Error("That picture is too big. Crop it and try again.");
     throw new Error("The picture did not save. Try again.");
   }

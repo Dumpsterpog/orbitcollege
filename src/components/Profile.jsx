@@ -134,7 +134,7 @@ function FilePick({ onFile, className, label, children }) {
       {children}
       <input
         type="file"
-        accept="image/*"
+        accept="image/*,.heic,.heif"
         className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }}
       />

@@ -1,4 +1,5 @@
-import { Check, Plus, SealCheck } from "@phosphor-icons/react";
+import { Check, Clock, LockSimple, Plus, SealCheck } from "@phosphor-icons/react";
+import { useOrbitOptional } from "../../context/OrbitContext.jsx";
 import { cx } from "../ui/Primitives.jsx";
 import { useImageSrc } from "../ui/Img.jsx";
 import { pairFor } from "./EventArt.jsx";
@@ -35,28 +36,32 @@ function Cover({ club }) {
   );
 }
 
-export function JoinButton({ joined, onClick, className, size = "md", light = false }) {
+export function JoinButton({ joined, onClick, className, size = "md", light = false, requested = false, isPrivate = false }) {
+  const soft = joined || requested;
   return (
     <button
       type="button"
       onClick={(e) => { e.stopPropagation(); onClick?.(); }}
-      aria-pressed={joined}
+      aria-pressed={soft}
       className={cx(
         "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold transition-[background-color,color,transform] duration-200 active:scale-95",
         size === "sm" ? "h-8 px-3 text-[12.5px]" : "h-9 px-4 text-[13px]",
         light
-          ? (joined ? "bg-white/20 text-white backdrop-blur-md hover:bg-white/30" : "bg-white text-[#111113] hover:bg-white/90")
-          : (joined ? "bg-bg-sunken text-ink hover:bg-line" : "bg-solid text-solid-ink hover:bg-solid-press"),
+          ? (soft ? "bg-white/20 text-white backdrop-blur-md hover:bg-white/30" : "bg-white text-[#111113] hover:bg-white/90")
+          : (soft ? "bg-bg-sunken text-ink hover:bg-line" : "bg-solid text-solid-ink hover:bg-solid-press"),
         className
       )}
     >
-      {joined ? <Check size={14} weight="bold" /> : <Plus size={14} weight="bold" />}
-      {joined ? "Joined" : "Join"}
+      {joined ? <Check size={14} weight="bold" /> : requested ? <Clock size={14} weight="bold" /> : isPrivate ? <LockSimple size={14} weight="bold" /> : <Plus size={14} weight="bold" />}
+      {joined ? "Joined" : requested ? "Requested" : isPrivate ? "Ask to join" : "Join"}
     </button>
   );
 }
 
 export function ClubCard({ club, onOpen, joined, onJoin, index = 0, className }) {
+  const o = useOrbitOptional();
+  const requested = !joined && !!o?.requestedIds?.includes(club.id);
+  const isPrivate = club.privacy === "private";
   return (
     <article
       className={cx("group/club relative w-[268px] shrink-0 snap-start overflow-hidden rounded-[22px] bg-bg-raised shadow-[0_0_0_1px_rgb(var(--line))] reveal sm:w-[288px]", className)}
@@ -78,8 +83,11 @@ export function ClubCard({ club, onOpen, joined, onJoin, index = 0, className })
       </button>
       {onJoin && (
         <div className="flex items-center justify-between border-t border-line px-4 py-3">
-          <span className="text-[12px] font-medium text-ink-3">{club.official ? "Official club" : "Student community"}</span>
-          <JoinButton joined={joined} onClick={() => onJoin(club)} size="sm" />
+          <span className="inline-flex items-center gap-1 text-[12px] font-medium text-ink-3">
+            {isPrivate && <LockSimple size={12} weight="bold" aria-label="Private" />}
+            {club.official ? "Official club" : "Student community"}
+          </span>
+          <JoinButton joined={joined} requested={requested} isPrivate={isPrivate} onClick={() => onJoin(club)} size="sm" />
         </div>
       )}
     </article>

@@ -54,6 +54,7 @@ export default function CommunityPage() {
       pass={eventForCommunity ? o.myPasses.find((p) => p.eventId === eventForCommunity.id) || null : null}
       onRegisterEvent={(e) => navigate("/events/" + e.id + "/register")}
       joined={o.joinedIds.includes(c.id)}
+      requested={(o.requestedIds || []).includes(c.id)}
       onJoinToggle={o.handleJoinToggle}
       onClose={() => (window.history.length > 1 ? navigate(-1) : navigate("/communities"))}
       onReport={() => o.setReportTarget(c.name)}

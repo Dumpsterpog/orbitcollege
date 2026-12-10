@@ -1,4 +1,6 @@
 import { useImageSrc } from "../ui/Img.jsx";
+import { useOrbitOptional } from "../../context/OrbitContext.jsx";
+import { joinState } from "../community/joinLabel.js";
 
 const TILE_COLORS = [["#ab46dd", "#f31a7c"], ["#f31a7c", "#f8712b"], ["#f8712b", "#eaab26"], ["#5b6cff", "#ab46dd"], ["#14b8a6", "#5b6cff"]];
 
@@ -15,6 +17,8 @@ function CommunityTile({ community }) {
 }
 
 export function CommunityCard({ community, onOpen, joined = false, onJoin }) {
+  const o = useOrbitOptional();
+  const st = joinState(community, joined ? [community.id] : [], o?.requestedIds || []);
   const members = community.members ?? community.memberCount;
   const meta = [community.category, members != null ? `${Number(members).toLocaleString()} ${members === 1 ? "member" : "members"}` : null].filter(Boolean).join(" · ");
   return (
@@ -31,10 +35,10 @@ export function CommunityCard({ community, onOpen, joined = false, onJoin }) {
         </span>
       </button>
       {onJoin && (
-        <button type="button" className="xp-home-tab xp-community-join" aria-pressed={joined}
-          aria-label={`${joined ? "Leave" : "Join"} ${community.name}`}
+        <button type="button" className="xp-home-tab xp-community-join" aria-pressed={joined || st.requested}
+          aria-label={`${joined ? "Leave" : st.requested ? "Take back your request to join" : st.isPrivate ? "Ask to join" : "Join"} ${community.name}`}
           onClick={() => onJoin(community.id)}>
-          {joined ? "Joined" : "Join"}
+          {st.label}
         </button>
       )}
     </article>
