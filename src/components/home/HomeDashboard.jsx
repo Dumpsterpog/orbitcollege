@@ -13,13 +13,8 @@ import { GetStarted, NextUp, WeekStrip } from "./HomeCards.jsx";
 const WEEK = 7 * 86400e3;
 const GUTTER = "px-5 sm:px-8 lg:px-10";
 
-function todayLine() {
-  const d = new Date();
-  return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-}
-
 export function HomeDashboard({
-  user, verified, events, clubs, joinedIds = [], registeredIds = [], showingSamples,
+  user, verified, events, clubs, joinedIds = [], registeredIds = [],
   onOpenEvent, onOpenClub, onJoinClub, onSearch, onExplore, onFindClubs, onSignIn,
 }) {
   const { starredIds } = useStarredEvents();
@@ -55,7 +50,7 @@ export function HomeDashboard({
   ].filter(Boolean).join(" · ");
 
   const clubsRow = data.toJoin.length > 0 && (
-    <ScrollRow id="home-clubs" eyebrow="Find your people" title="Clubs to join" count={clubs.length}
+    <ScrollRow id="home-clubs" title="Clubs to join" count={clubs.length}
       action={<SeeAll onClick={onFindClubs} />} className="mt-14">
       {data.toJoin.map((c, i) => (
         <ClubCard key={c.id} club={c} index={i} onOpen={onOpenClub} joined={joinedIds.includes(c.id)} onJoin={onJoinClub} />
@@ -68,10 +63,7 @@ export function HomeDashboard({
       <div className="mx-auto w-full max-w-[1400px] pb-16 lg:pt-6">
         <header className={`flex flex-col gap-5 pt-4 sm:flex-row sm:items-end sm:justify-between ${GUTTER}`}>
           <div className="reveal">
-            <p className="text-[12.5px] font-semibold text-ink-2">
-              {todayLine()} · Manipal University Jaipur
-            </p>
-            <h1 className="mt-2 font-display text-[40px] font-bold leading-[0.95] tracking-[-0.04em] text-ink sm:text-[54px] lg:text-[64px]">
+            <h1 className="font-display text-[40px] font-bold leading-[0.95] tracking-[-0.04em] text-ink sm:text-[54px] lg:text-[64px]">
               {headline}
             </h1>
             <p className="mt-3 flex items-center gap-2 text-[15px] text-ink-2">
@@ -87,14 +79,6 @@ export function HomeDashboard({
             <kbd className="grid h-6 min-w-6 place-items-center rounded-md bg-bg-sunken px-1.5 font-sans text-[11px] font-bold text-ink-2">/</kbd>
           </button>
         </header>
-
-        {showingSamples && (
-          <p className={`mt-4 ${GUTTER}`}>
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent-wash px-3 py-1.5 text-[12.5px] font-semibold text-accent">
-              Sample events · real ones show up here the moment clubs post them
-            </span>
-          </p>
-        )}
 
         {data.featured.length > 0 && (
           <div className={`mt-7 ${GUTTER}`}>
@@ -113,7 +97,6 @@ export function HomeDashboard({
             />
           ) : (
             <GetStarted
-              name={first}
               verified={verified}
               joinedCount={joinedIds.length}
               plannedCount={plans.length}
@@ -128,7 +111,7 @@ export function HomeDashboard({
         {!next && clubsRow}
 
         {plans.length > 1 && (
-          <ScrollRow id="home-plans" eyebrow="Yours" title="Your plans" count={plans.length} className="mt-14">
+          <ScrollRow id="home-plans" title="Your plans" count={plans.length} className="mt-14">
             {plans.map((e, i) => (
               <TallEventCard key={e.id} event={e} index={i} onOpen={onOpenEvent} registered={registeredIds.includes(e.id)} />
             ))}
@@ -136,7 +119,7 @@ export function HomeDashboard({
         )}
 
         {data.week.length > 0 && (
-          <ScrollRow id="home-week" eyebrow="Don't miss" title="Happening this week" count={data.week.length}
+          <ScrollRow id="home-week" title="Happening this week" count={data.week.length}
             action={<SeeAll onClick={onExplore} />} className="mt-14">
             {data.week.map((e, i) => (
               <WideEventCard key={e.id} event={e} index={i} onOpen={onOpenEvent} registered={registeredIds.includes(e.id)} />
@@ -164,8 +147,7 @@ export function HomeDashboard({
               <circle cx="100" cy="100" r="58" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="1.5" />
               <circle cx="186" cy="72" r="5" fill="rgb(240 78 35)" />
             </svg>
-            <p className="relative text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF8A66]">For clubs and organisers</p>
-            <h2 className="relative mt-2 max-w-[18ch] font-display text-[34px] font-bold leading-[1] tracking-[-0.03em] sm:text-[46px]">
+            <h2 className="relative max-w-[18ch] font-display text-[34px] font-bold leading-[1] tracking-[-0.03em] sm:text-[46px]">
               Run something at MUJ? Put it on Orbit.
             </h2>
             <p className="relative mt-3 max-w-[46ch] text-[15px] text-white/70">

@@ -16,21 +16,9 @@ export function Panel({ children, className, style }) {
   );
 }
 
-function PanelTitle({ eyebrow, title, action }) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div>
-        {eyebrow && <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent">{eyebrow}</p>}
-        <h3 className="mt-1 font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">{title}</h3>
-      </div>
-      {action}
-    </div>
-  );
-}
-
 // For someone new: three things that make Orbit useful, ticked off as they
 // happen. Each step is worked out from what the student has actually done.
-export function GetStarted({ verified, joinedCount, plannedCount, onSignIn, onFindClubs, onExplore, name }) {
+export function GetStarted({ verified, joinedCount, plannedCount, onSignIn, onFindClubs, onExplore }) {
   const steps = [
     { key: "account", Icon: UserCircle, done: verified, title: "Make your account",
       body: "Sign in with Google so you can join clubs and get passes.", cta: "Sign in", onClick: onSignIn },
@@ -49,8 +37,7 @@ export function GetStarted({ verified, joinedCount, plannedCount, onSignIn, onFi
     <Panel className="lg:col-span-7" style={{ "--i": 1 }}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent">New here{name ? `, ${name}` : ""}?</p>
-          <h3 className="mt-1 font-display text-[26px] font-bold leading-tight tracking-[-0.025em] text-ink">Get set up in a minute</h3>
+          <h3 className="font-display text-[26px] font-bold leading-tight tracking-[-0.025em] text-ink">Get set up in a minute</h3>
           <p className="mt-1 text-[14px] text-ink-2">Three steps and Home fills up with your plans.</p>
         </div>
         <span className="relative grid h-[68px] w-[68px] shrink-0 place-items-center">
@@ -183,7 +170,7 @@ export function WeekStrip({ events, onOpen, registeredIds = [], className }) {
 
   return (
     <Panel className={cx("lg:col-span-5", className)} style={{ "--i": 2 }}>
-      <PanelTitle eyebrow="Next 7 days" title="Your week at MUJ" />
+      <h3 className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">Your week at MUJ</h3>
       <div className="mt-4 grid grid-cols-7 gap-1.5" role="tablist" aria-label="Days">
         {days.map(({ d, list }, i) => {
           const on = i === sel;
