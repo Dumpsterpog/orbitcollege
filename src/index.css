@@ -7,6 +7,9 @@
 @tailwind utilities;
 
 @layer base {
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+
   html, body {
     background: rgb(var(--bg));
     color: rgb(var(--ink));
