@@ -16,7 +16,6 @@ export default function HomePage() {
       clubs={o.dbCommunities}
       joinedIds={o.joinedIds}
       registeredIds={o.registeredEventIds}
-      showingSamples={o.showingSamples}
       onOpenEvent={openEvent}
       onOpenClub={o.setSelectedCommunity}
       onJoinClub={(c) => {
