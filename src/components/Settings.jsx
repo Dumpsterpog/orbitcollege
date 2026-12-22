@@ -179,7 +179,7 @@ export function SettingsScreen({
                 {[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([key, label]) => {
                   const on = themeMode === key;
                   return (
-                    <button key={key} type="button" role="radio" aria-checked={on} onClick={() => onSetTheme(key)}
+                    <button key={key} type="button" role="radio" aria-checked={on} onClick={(event) => onSetTheme(key, event.currentTarget)}
                       className={cx("rounded-[22px] p-2 text-left transition-[box-shadow,transform] duration-200 active:scale-[0.98]",
                         on ? "shadow-[0_0_0_2px_rgb(var(--ink))]" : "shadow-[0_0_0_1px_rgb(var(--line))] hover:shadow-[0_0_0_1px_rgb(var(--line-strong))]")}>
                       <ThemePreview kind={key} />

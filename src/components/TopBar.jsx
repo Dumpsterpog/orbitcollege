@@ -213,7 +213,7 @@ export function TopBar({
                       key={t.key}
                       role="radio"
                       aria-checked={on}
-                      onClick={() => onThemeChange?.(t.key)}
+                      onClick={(event) => onThemeChange?.(t.key, event.currentTarget)}
                       className={cx(
                         "flex flex-col items-center gap-1 py-2 rounded-lg text-[11.5px] font-semibold transition-colors",
                         on ? "bg-bg-raised text-ink ring-1 ring-line shadow-sm" : "text-ink-2 hover:text-ink"

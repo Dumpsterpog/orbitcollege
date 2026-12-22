@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
+import { flushSync } from "react-dom";
 
 const STORAGE_KEY = "orbit_theme";
 const NOTICE_KEY = "orbit_theme_notice";
@@ -37,6 +38,7 @@ export function useTheme() {
   const [mode, setMode] = useState(getInitialMode);
   const [systemDark, setSystemDark] = useState(prefersDark);
   const [announcing, setAnnouncing] = useState(shouldAnnounce);
+  const activeReveal = useRef(null);
 
   // Track the OS preference for as long as "system" is selected.
   useEffect(() => {
@@ -60,25 +62,76 @@ export function useTheme() {
 
   const theme = mode === "system" ? (systemDark ? "dark" : "light") : mode;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+
+  useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, mode); } catch { /* ignore */ }
-  }, [theme, mode]);
+  }, [mode]);
 
   const dismissThemeNotice = useCallback(() => {
     setAnnouncing(false);
     try { localStorage.setItem(NOTICE_KEY, "1"); } catch { /* ignore */ }
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setMode(theme === "dark" ? "light" : "dark");
-    dismissThemeNotice();
+  const setThemeMode = useCallback((next, button) => {
+    if (!MODES.includes(next)) return;
+    const nextSystemDark = next === "system" && prefersDark();
+    const nextTheme = next === "system" ? (nextSystemDark ? "dark" : "light") : next;
+    const apply = () => {
+      if (next === "system") setSystemDark(nextSystemDark);
+      setMode(next);
+      dismissThemeNotice();
+    };
+
+    const root = document.documentElement;
+    const clearReveal = () => {
+      root.removeAttribute("data-theme-reveal");
+      root.style.removeProperty("--theme-reveal-origin");
+      root.style.removeProperty("--theme-reveal-radius");
+    };
+
+    if (activeReveal.current) {
+      activeReveal.current.skipTransition();
+      activeReveal.current = null;
+      clearReveal();
+    }
+
+    if (!button || nextTheme === theme || !document.startViewTransition ||
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      apply();
+      return;
+    }
+
+    const rect = button.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(
+      Math.max(x, root.clientWidth - x),
+      Math.max(y, root.clientHeight - y),
+    );
+    const reveal = document.startViewTransition(() => {
+      if (activeReveal.current !== reveal) return;
+      root.style.setProperty("--theme-reveal-origin", `${x}px ${y}px`);
+      root.style.setProperty("--theme-reveal-radius", `${Math.ceil(radius)}px`);
+      root.setAttribute("data-theme-reveal", "");
+      flushSync(apply);
+    });
+    activeReveal.current = reveal;
+    // A skipped snapshot can reject ready even though the theme update succeeds.
+    reveal.ready.catch(() => {});
+    const finish = () => {
+      if (activeReveal.current !== reveal) return;
+      activeReveal.current = null;
+      clearReveal();
+    };
+    reveal.finished.then(finish, finish);
   }, [theme, dismissThemeNotice]);
 
-  const setThemeMode = useCallback((next) => {
-    if (MODES.includes(next)) setMode(next);
-    dismissThemeNotice();
-  }, [dismissThemeNotice]);
+  const toggleTheme = useCallback(() => {
+    setThemeMode(theme === "dark" ? "light" : "dark");
+  }, [theme, setThemeMode]);
 
   return {
     theme,

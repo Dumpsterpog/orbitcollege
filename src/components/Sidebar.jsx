@@ -153,7 +153,7 @@ export function Sidebar({
             label={`Theme: ${theme.label}`}
             title={`Theme: ${theme.label}. Switch to ${nextTheme.label}`}
             Icon={theme.Icon}
-            onClick={() => onThemeChange?.(nextTheme.key)}
+            onClick={(event) => onThemeChange?.(nextTheme.key, event.currentTarget)}
           />
           <Item label="Settings" Icon={GearSix} active={active === "settings"} onClick={() => setActive("settings")} />
 
