@@ -84,13 +84,7 @@ export function Spotlight({ events, onOpen, registeredIds = [] }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/45 to-transparent" />
 
-        <div className="absolute left-5 right-5 top-5 flex items-center justify-between sm:left-7 sm:right-7 sm:top-7">
-          <span className="inline-flex h-8 items-center gap-2 rounded-full bg-white/12 px-3.5 text-[12px] font-semibold text-white backdrop-blur-md ring-1 ring-white/15">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            Featured at MUJ
-          </span>
-          <SaveButton event={current} />
-        </div>
+        <SaveButton event={current} className="absolute right-5 top-5 sm:right-7 sm:top-7" />
 
         <div key={current.id} className="absolute inset-x-5 bottom-5 sm:inset-x-7 sm:bottom-7">
           <div className="flex flex-wrap items-center gap-2 animate-slide-up">
