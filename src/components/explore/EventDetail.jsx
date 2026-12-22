@@ -89,25 +89,19 @@ export function EventDetail({ event, events = [], clubs = [], registered, onBack
             </div>
           </div>
 
-          {event.demo && (
-            <p className="mt-5 inline-flex rounded-full bg-accent-wash px-3 py-1.5 text-[12.5px] font-semibold text-accent">
-              Sample event · registration opens on real events
-            </p>
-          )}
-
           <div className="mt-6 grid items-start gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-14">
             <div className="relative mx-auto aspect-[4/5] w-full max-w-[400px] overflow-hidden rounded-[30px] shadow-poster reveal">
               <EventArt event={event} size="lg" eager className="absolute inset-0" />
             </div>
 
             <div className="min-w-0 reveal" style={{ "--i": 1 }}>
-              <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-[40px] font-bold leading-[0.95] tracking-[-0.04em] text-ink sm:text-[56px]">{event.title}</h1>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span className="inline-flex h-7 items-center rounded-full bg-solid px-3 text-[12px] font-bold text-solid-ink">{event.category}</span>
                 {left != null && left > 0 && ratio >= 0.75 && (
                   <span className="inline-flex h-7 items-center rounded-full bg-accent px-3 text-[12px] font-bold text-white">Only {left} spots left</span>
                 )}
               </div>
-              <h1 className="mt-4 font-display text-[40px] font-bold leading-[0.95] tracking-[-0.04em] text-ink sm:text-[56px]">{event.title}</h1>
 
               {(host || event.host) && (
                 <button type="button" onClick={() => host && onOpenClub?.(host)} className="mt-5 flex items-center gap-3 text-left">
