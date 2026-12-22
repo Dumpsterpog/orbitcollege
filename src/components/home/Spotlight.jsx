@@ -17,7 +17,8 @@ export function Spotlight({ events, onOpen, registeredIds = [] }) {
   const [cycle, setCycle] = useState(0); // restarts the progress bar
   const timer = useRef(null);
   const count = events.length;
-  const current = events[Math.min(index, count - 1)];
+  const activeIndex = Math.min(index, count - 1);
+  const current = events[activeIndex];
 
   useEffect(() => {
     if (count < 2 || paused) return undefined;
@@ -44,26 +45,39 @@ export function Spotlight({ events, onOpen, registeredIds = [] }) {
 
   return (
     <section
-      className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] reveal"
+      className="relative isolate grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] reveal"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       aria-roledescription="carousel"
       aria-label="Featured events"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 opacity-10 blur-[56px] dark:opacity-20 sm:blur-[72px]"
+      >
+        {events.map((event, i) => (
+          <EventArt
+            key={event.id}
+            event={event}
+            plain
+            className={cx("absolute inset-0 transition-opacity duration-700 ease-out", i === activeIndex ? "opacity-100" : "opacity-0")}
+          />
+        ))}
+      </div>
       <div className="relative h-[440px] overflow-hidden rounded-[28px] bg-[#111113] sm:h-[480px] lg:h-[520px]">
         {events.map((e, i) => (
           <div
             key={e.id}
-            className={cx("absolute inset-0 transition-opacity duration-700 ease-out", i === index ? "opacity-100" : "opacity-0")}
-            aria-hidden={i !== index}
+            className={cx("absolute inset-0 transition-opacity duration-700 ease-out", i === activeIndex ? "opacity-100" : "opacity-0")}
+            aria-hidden={i !== activeIndex}
           >
             <EventArt
               event={e}
               plain
               eager={i === 0}
               className="absolute inset-0"
-              imgClassName={cx(i === index && "animate-kenburns")}
-              key={i === index ? `on-${cycle}` : "off"}
+              imgClassName={cx(i === activeIndex && "animate-kenburns")}
+              key={i === activeIndex ? `on-${cycle}` : "off"}
             />
           </div>
         ))}
@@ -123,14 +137,14 @@ export function Spotlight({ events, onOpen, registeredIds = [] }) {
         <div className="absolute right-5 top-[64px] flex gap-1.5 lg:hidden">
           {events.map((e, i) => (
             <button key={e.id} type="button" onClick={() => go(i)} aria-label={`Show ${e.title}`}
-              className={cx("h-1.5 rounded-full transition-all duration-300", i === index ? "w-6 bg-white" : "w-1.5 bg-white/45")} />
+              className={cx("h-1.5 rounded-full transition-all duration-300", i === activeIndex ? "w-6 bg-white" : "w-1.5 bg-white/45")} />
           ))}
         </div>
       </div>
 
       <ol className="hidden flex-col gap-2 lg:flex">
         {events.map((e, i) => {
-          const on = i === index;
+          const on = i === activeIndex;
           return (
             <li key={e.id} className="flex-1">
               <button
