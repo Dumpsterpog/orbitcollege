@@ -646,6 +646,23 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    /* The admin panel's team task board: who is doing what. Admins only,
+       and nobody else can even read it. */
+    match /admin_tasks/{taskId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.status in ['pending', 'in_progress', 'done'];
+      allow update: if isAdmin()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.status in ['pending', 'in_progress', 'done'];
+      allow delete: if isAdmin();
+    }
+
     /* ------------------------------------------------------------ ads */
 
     // Promoted cards in the feed and rail. Created, edited and removed only
